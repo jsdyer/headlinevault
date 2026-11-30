@@ -1,0 +1,55 @@
+{
+  "repo": "headlinevault",
+  "parent": "Headline Vault",
+  "route": "bc-newspapers",
+  "title": "BC historical newspaper issues by town and date",
+  "description": "Browse digitized issues from Abbotsford, Bella Coola and New Westminster. Enter a month and day such as 05-06 to see that date across years. Select an issue to open its pages at UBC.",
+  "note": "Coverage counts digitized issues for the three named titles. A missing day can reflect publication schedules or gaps in the digitized collection. UBC hosts the scans and full-text search, and each issue carries its own rights statement. To see how many issues survive from a decade, select the town and search the decade label such as 1910s.",
+  "columns": [
+    "Issue title",
+    "Town",
+    "Issue date",
+    "Month and day",
+    "Decade",
+    "UBC issue"
+  ],
+  "facet": 1,
+  "example": "Abbotsford",
+  "sources": [
+    [
+      "UBC BC Historical Newspapers · search transcripts",
+      "https://open.library.ubc.ca/collections/bcnewspapers"
+    ],
+    [
+      "Address Chronicle",
+      "https://coolcode.ca/addresschronicle/"
+    ],
+    [
+      "Shopfront Diary",
+      "https://coolcode.ca/shopfrontdiary/"
+    ],
+    [
+      "Old News Oddities",
+      "https://coolcode.ca/oldnews-oddities/"
+    ]
+  ],
+  "inputs": [],
+  "link": 5,
+  "papers": [
+    [
+      "xabpost",
+      "Abbotsford",
+      "ubcitems.json"
+    ],
+    [
+      "xbellacoo",
+      "Bella Coola",
+      "ubcbella.json"
+    ],
+    [
+      "newestimes",
+      "New Westminster",
+      "ubcnews.json"
+    ]
+  ]
+}

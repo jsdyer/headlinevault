@@ -5,6 +5,7 @@
 <!-- coolcode:guide -->
 Search any topic with dates, publication place or a newspaper LCCN; pin useful pages and save a JSON receipt or CSV. Saved starting searches load instantly; live searches query the Library of Congress. If a browser cannot read its response, open the exact source JSON and import it locally with its search URL. OCR matches and newspaper claims need checking against the original page.
 Use This day 100 years ago to browse the same calendar date a century earlier; select a reference date, newspaper or town, then search OCR words if needed. A blank query is allowed with a date or publication filter. Copy page citations with their original Library of Congress links, or copy a search link that restores filters without searching automatically. The retained collection is shared through data/newspapers.json for other CoolCode newspaper tools. Coverage remains digitized U.S. newspapers, including cross-border reporting; it is not a Canadian newspaper collection.
+ Coverage counts digitized issues for the three named titles. A missing day can reflect publication schedules or gaps in the digitized collection. UBC hosts the scans and full-text search, and each issue carries its own rights statement. To see how many issues survive from a decade, select the town and search the decade label such as 1910s.
 <!-- /coolcode:guide -->
 
 ## Use it
@@ -92,3 +93,9 @@ When the provider declines or delays a search, the tool checks the currently pub
 A submitted search also checks the saved collection as soon as it starts. Four individually reviewed front pages cover the Halifax explosion on December 7–8, 1917. The two New York citations open digitized PDFs at the Library of Congress. The Oregon pages link to University of Oregon Libraries’ Historic Oregon Newspapers, which marks these scans as public domain. Short excerpts support matching, and each citation displays its publication date and archive. The complete live search runs separately and its totals come from the live response. `web/verified-pages.mjs` holds this reviewed evidence separately from scheduled receipts so a later refresh preserves it.
 
 The [1917 Halifax Explosion newspaper front pages](https://coolcode.ca/headlinevault/search/halifax-explosion-1917/) page provides four original scans in static HTML and opens the editable Halifax search with its dates filled in.
+
+## BC historical newspaper issues by town and date
+
+Browse digitized issues from Abbotsford, Bella Coola and New Westminster. Enter a month and day such as 05-06 to see that date across years. Select an issue to open its pages at UBC. [Open the collection](https://coolcode.ca/headlinevault/bc-newspapers/).
+
+Edit the source URLs and example in `feature.json`. Run `python3 scripts/refresh_feature.py` to rebuild the saved collection, then run the normal project tests and build. Source dates and field definitions appear beside the results.
