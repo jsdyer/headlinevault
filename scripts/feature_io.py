@@ -22,18 +22,20 @@ def refresh(collect):
             return path
         rows,period=collect(get,cfg)
         if not rows or not period or any(len(r)!=len(cfg['columns']) for r in rows):raise ValueError('Incomplete feature records')
-        data={'columns':cfg['columns'],'rows':rows,'facet':cfg['facet'],'link':cfg.get('link'),'default':cfg.get('default',''),'period':period,'checked':datetime.now(timezone.utc).date().isoformat()}
+        checked = datetime.now(timezone.utc)
+        data={'columns':cfg['columns'],'rows':rows,'facet':cfg['facet'],'link':cfg.get('link'),'default':cfg.get('default',''),'period':period,'checked':checked.date().isoformat()}
         folder.mkdir(parents=True,exist_ok=True)
         serialized = json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False) + '\n'
         records_file = folder / 'records.json'
         status_file = folder / 'status.json'
-        if records_file.is_file() and status_file.is_file() and records_file.read_text() == serialized:
+        if not records_file.is_file() or records_file.read_text() != serialized:
+            tmp = folder / 'records.tmp'
+            tmp.write_text(serialized)
+            tmp.replace(records_file)
+        elif source_dir and status_file.is_file():
             build_feature(ROOT)
             return
-        tmp = folder / 'records.tmp'
-        tmp.write_text(serialized)
-        tmp.replace(records_file)
-        checked_at = datetime.now(timezone.utc).isoformat(timespec='seconds')
+        checked_at = checked.isoformat(timespec='seconds')
         status_file.write_text(json.dumps({'checked_at': checked_at, 'records': len(rows), 'period': period}, ensure_ascii=False) + '\n')
         build_feature(ROOT)
 

@@ -99,3 +99,5 @@ The [1917 Halifax Explosion newspaper front pages](https://coolcode.ca/headlinev
 Browse digitized issues from Abbotsford, Bella Coola and New Westminster. Enter a month and day such as 05-06 to see that date across years. Select an issue to open its pages at UBC. [Open the collection](https://coolcode.ca/headlinevault/bc-newspapers/).
 
 Edit the source URLs and example in `feature.json`. Run `python3 scripts/refresh_feature.py` to rebuild the saved collection, then run the normal project tests and build. Source dates and field definitions appear beside the results.
+
+After all three UBC inventories validate, `bc-newspapers/status.json` records the time of that check, including repeat checks that find no changes. The issue dates come from UBC.
