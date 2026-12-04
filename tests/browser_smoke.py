@@ -38,9 +38,24 @@ def main():
                 assert page.locator('#browse-town option').count() > 1
                 assert page.get_by_role('button',name='Copy page citation').count() == initial
                 page.locator('#reference-date').fill('2000-02-29')
-                page.route('https://coolcode-visitor-api.jeffdyer.workers.dev/api/newspapers/search**',lambda route:route.fulfill(json={'fetched_at':'2026-11-25T12:00:00Z','data':{'results':[],'pagination':{'of':0}}}))
+                attempts = []
+
+                def temporary_failure(route):
+                    attempts.append(route.request.url)
+                    if len(attempts) == 1:
+                        route.fulfill(status=503, json={"error": {
+                            "code": "loc_http_503",
+                            "message": "The Library of Congress returned HTTP 503 for this search."
+                        }})
+                    else:
+                        route.fulfill(json={'fetched_at':'2026-11-25T12:00:00Z','data':{'results':[],'pagination':{'of':0}}})
+
+                page.route("https://coolcode-visitor-api.jeffdyer.workers.dev/api/newspapers/search**", temporary_failure)
                 page.locator('#century-search').click()
+                page.wait_for_function("document.querySelector('#status').textContent.includes('HTTP 503')")
                 page.wait_for_function("document.querySelector('#status').textContent.includes('Loaded 0')")
+                assert len(attempts) == 2 and attempts[0] == attempts[1]
+                assert "after one retry" in page.locator("#status").inner_text()
                 assert page.locator('#start').input_value() == '1900-02-28'
                 assert page.locator('#query').input_value() == ''
                 page.locator('#load-capture').click()

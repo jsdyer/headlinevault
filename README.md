@@ -20,6 +20,13 @@ A source count is the Library's count for that query, not a count of verified ev
 
 ## When a live search fails
 
+If the Library returns a temporary HTTP 502, 503 or 504, the browser can repeat
+the same search once after eight seconds. Both attempts share the original
+time limit. The browser skips the retry when time is short, the service sends
+a Retry-After header, or the Library requests verification. Rate limits also
+stop the search. Each attempt goes through the shared service, so recovery
+leaves the first failure eligible for logging. Results can come from its cache.
+
 The shared service can report source errors or rate limits. Retry after the indicated interval. Earlier results and pins stay available, and both recovery links keep the **attempted query and result page**, including a failed next-page request.
 
 Open **Bring in results from the Library website**:
