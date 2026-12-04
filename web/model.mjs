@@ -19,7 +19,8 @@ export function validateQuery(raw) {
 export function searchUrl(raw, page=1, pageSize=12, api=true) {
   const q=validateQuery(raw); if(!Number.isInteger(page)||page<1||!Number.isInteger(pageSize)||pageSize<1||pageSize>100) throw new Error('Invalid result page size.');
   if((page-1)*pageSize>=100000) throw new Error('Narrow the dates or newspaper before searching deeper.');
-  const u=new URL(BASE); u.searchParams.set('dl','page');u.searchParams.set('searchType','advanced');u.searchParams.set('qs',q.query);u.searchParams.set('ops',q.operation);u.searchParams.set('c',pageSize);u.searchParams.set('sp',page);
+  // Match Old News Oddities so identical live searches can share a cached response.
+  const u=new URL(BASE); u.searchParams.set('st','gallery');u.searchParams.set('dl','page');u.searchParams.set('searchType','advanced');u.searchParams.set('qs',q.query);u.searchParams.set('ops',q.operation);u.searchParams.set('c',pageSize);u.searchParams.set('sp',page);
   for(const [key,param] of Object.entries({start:'start_date',end:'end_date',state:'location_state',city:'location_city',title:'partof_title'})) if(q[key])u.searchParams.set(param,q[key]);
   if(q.lccn)u.searchParams.set('fa',`number_lccn:${q.lccn}`);
   if(q.sort!=='relevance')u.searchParams.set('sb',q.sort);

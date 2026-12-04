@@ -1,6 +1,6 @@
 import {showSavedSearch} from './saved-search.mjs';
 import {searchNewspapers} from './newspaper-search.mjs?v=20261204-retry';
-import {validateConfig,validateQuery,searchUrl,normalizeResponse,validateReceipt,csv,importSourceResponse,archiveFetchError,centuryDate,pageCitation,queryPermalink,paperDirectory} from './model.mjs';
+import {validateConfig,validateQuery,searchUrl,normalizeResponse,validateReceipt,csv,importSourceResponse,archiveFetchError,centuryDate,pageCitation,queryPermalink,paperDirectory} from './model.mjs?v=20261204-gallery';
 const $=s=>document.querySelector(s);const fields=['query','operation','start','end','state','city','title','lccn','sort'];let config,bundle,current,mode='Saved capture',busy=false,lastRequest=0;const pins=new Map();
 const node=(tag,cls,content)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e;};
 function status(message,error=false){$('#status').textContent=message;$('#status').classList.toggle('error',error);}

@@ -66,6 +66,7 @@ async def verify():
             await asyncio.wait_for(blocked.wait(), timeout=12)
             query = requests[-1]
             assert [query[key][0] for key in ("qs","ops","start_date","end_date")] == ["halifax","PHRASE","1800-01-01","1930-12-31"]
+            assert query["st"] == ["gallery"]
             pending = await saved_links(page, reviewed)
             assert await page.get_by_role("link",name="The Evening Post, front page").is_visible()
             release.set()

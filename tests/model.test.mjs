@@ -10,6 +10,16 @@ test('malformed requests cannot erase state and source descriptions stay text',(
 test('saved receipt imports validate source URLs and duplicates',()=>{assert.ok(validateReceipt(capture).records.length);const bad=structuredClone(capture);bad.records[0].url='https://evil.example/';assert.throws(()=>validateReceipt(bad));const duplicate=structuredClone(capture);duplicate.records.push(duplicate.records[0]);assert.throws(()=>validateReceipt(duplicate));});
 test('CSV exports escaped cells and guards spreadsheet formulas',()=>{const value=csv([{title:'=1+1',url:'https://www.loc.gov/a/',newspaper:'A "title"'}]);assert.match(value,/"'=1\+1"/);assert.match(value,/A ""title""/);});
 
+test('live searches share the gallery view while older JSON receipts keep their exact URL',()=>{
+  for(const api of [true,false]) {
+    const source=new URL(searchUrl(config.defaults,1,12,api));
+    assert.equal(source.searchParams.get('st'),'gallery');
+    if(api){
+      source.searchParams.delete('st');
+      assert.equal(parseSourceSearchUrl(source.href).sourceUrl,source.href);
+    }
+  }
+});
 test('live API requests project only results and pagination',()=>{assert.equal(new URL(searchUrl(config.defaults)).searchParams.get('at'),'results,pagination');assert.equal(new URL(searchUrl(config.defaults,1,12,false)).searchParams.has('at'),false);});
 test('raw source URL context preserves exact custom query filters and page',()=>{const query={...config.defaults,query:'Halifax explosion',operation:'PHRASE',start:'1917-12-01',end:'1917-12-31',state:'new york',city:'New York',title:'The sun.',lccn:'sn83030272',sort:'date_desc'};const source=searchUrl(query,3,40);assert.deepEqual(parseSourceSearchUrl(source),{query:validateQuery(query),page:3,pageSize:40,sourceUrl:source});});
 test('raw import refuses unrelated URLs, missing context and ambiguous filters',()=>{const source=searchUrl(config.defaults);for(const bad of [source.replace('www.loc.gov','evil.example'),source.replace('https:','http:'),source.replace('/collections/chronicling-america/','/search/'),source+'&qs=changed',source+'&unknown=1',source.replace('ops=PHRASE','ops=UNSUPPORTED'),source.replace('&sp=1',''),source+'#fragment'])assert.throws(()=>parseSourceSearchUrl(bad));});

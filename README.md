@@ -35,6 +35,11 @@ Open **Bring in results from the Library website**:
 2. Keep the complete source JSON URL with the saved file. Paste it in **Exact source JSON URL**, or choose **Use the linked search URL** when the file came from the current link, then choose **Import Library JSON**. The URL supplies the query, dates, filters, page and page size; the importer checks the response's page information against it. Unsupported or ambiguous URLs are rejected.
 3. Read the imported pages, pin them, and export normally. Imports do not send file contents anywhere or clear earlier pins. Their displayed date is explicitly **import date**, not an invented source retrieval/capture time. Saved app receipts remain importable.
 
+Live searches use the same Library gallery view as Old News Oddities. Matching
+queries can share a cached response across the two tools. The Library's reported
+total can vary between captures. Older JSON search URLs without a view setting
+still work for imports.
+
 The API request uses the Library's documented `at=results,pagination` projection to avoid unnecessary response fields. This reduces transferred data; it cannot guarantee service availability or faster query execution. No proxy or Cloudflare change is required for the local import option.
 
 ## Expand or customize
