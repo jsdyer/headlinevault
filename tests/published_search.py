@@ -7,6 +7,16 @@ BASE = "https://coolcode.ca"
 ARTICLE = BASE + "/headlinevault/search/halifax-explosion-1917/"
 
 
+async def saved_links(page, reviewed):
+    # Each tool also carries its own rotating shelf of saved searches.
+    # Verify every cited scan even when the current shelf adds more matches.
+    panel = page.locator("#saved-fallback")
+    assert await panel.is_visible()
+    links = await panel.locator("li a").evaluate_all("links => links.map(a => a.href)")
+    assert reviewed.issubset(links), reviewed.difference(links)
+    return links
+
+
 async def verify():
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
@@ -32,12 +42,13 @@ async def verify():
         assert response and response.status == 200
         assert await page.locator('link[rel="canonical"]').count() == 1
         assert await page.locator('link[rel="canonical"]').get_attribute("href") == ARTICLE
-        assert await page.locator("ol li a").count() == 4
+        reviewed = set(await page.locator("ol li a").evaluate_all("links => links.map(a => a.href)"))
+        assert len(reviewed) == 4
         await page.get_by_role("link", name="Open and edit the Halifax newspaper search").click()
         assert await page.locator('link[rel="canonical"]').count() == 1
         assert await page.locator('link[rel="canonical"]').get_attribute("href") == BASE + "/headlinevault/"
         await page.locator("#saved-fallback li").first.wait_for()
-        assert await page.locator("#saved-fallback li").count() == 4
+        await saved_links(page, reviewed)
         assert await page.locator("#query").input_value() == "Halifax"
         assert not requests
         for name in ("headlinevault", "oldnews-oddities"):
@@ -55,12 +66,12 @@ async def verify():
             await asyncio.wait_for(blocked.wait(), timeout=12)
             query = requests[-1]
             assert [query[key][0] for key in ("qs","ops","start_date","end_date")] == ["halifax","PHRASE","1800-01-01","1930-12-31"]
-            assert await page.locator("#saved-fallback li").count() == 4
+            pending = await saved_links(page, reviewed)
             assert await page.get_by_role("link",name="The Evening Post, front page").is_visible()
             release.set()
             await page.wait_for_function("document.querySelector('#status').textContent.includes('could not complete')")
-            assert await page.locator("#saved-fallback li").count() == 4
-            print(name + ": four matching scans visible while pending and after controlled refusal")
+            assert await saved_links(page, reviewed) == pending
+            print(f"{name} retained all {len(pending)} matches including the four cited scans")
             blocked.clear()
             release.clear()
         await browser.close()
