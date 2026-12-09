@@ -1,14 +1,16 @@
 {
   "id": "headlinevault",
   "title": "Headline Vault",
-  "description": "Browse historic newspapers by date, town and paper, search OCR and copy source-linked page citations.",
+  "description": "Browse historic U.S. newspapers and search Australian headlines through Trove. Open the original pages and follow a story across borders.",
   "category": "media",
   "tags": [
     "newspapers",
     "archives",
     "history",
     "research",
-    "OCR"
+    "OCR",
+    "Trove",
+    "Australian newspapers"
   ],
   "icon": "folder-search",
   "url": "/headlinevault/",
@@ -17,6 +19,6 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Live Library of Congress searches plus dated, configurable starting-search captures."
+    "detail": "Live Library of Congress searches, saved starting examples and Australian newspaper references from the National Library of Australia."
   }
 }
