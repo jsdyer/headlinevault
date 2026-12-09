@@ -6,6 +6,8 @@
 Search any topic with dates, publication place or a newspaper LCCN; pin useful pages and save a JSON receipt or CSV. Saved starting searches load instantly; live searches query the Library of Congress. If a browser cannot read its response, open the exact source JSON and import it locally with its search URL. OCR matches and newspaper claims need checking against the original page.
 Use This day 100 years ago to browse the same calendar date a century earlier; select a reference date, newspaper or town, then search OCR words if needed. A blank query is allowed with a date or publication filter. Copy page citations with their original Library of Congress links, or copy a search link that restores filters without searching automatically. The retained collection is shared through data/newspapers.json for other CoolCode newspaper tools. Coverage remains digitized U.S. newspapers, including cross-border reporting; it is not a Canadian newspaper collection.
  Coverage counts digitized issues for the three named titles. A missing day can reflect publication schedules or gaps in the digitized collection. UBC hosts the scans and full-text search, and each issue carries its own rights statement. To see how many issues survive from a decade, select the town and search the decade label such as 1910s.
+
+Search Australian newspapers with Trove from the optional panel beside the main search. How did Australian papers cover the same story? The National Library of Australia supplies these references through Trove. Open a headline to read the page and check its rights. The U.S. filters apply only to the U.S. archive.
 <!-- /coolcode:guide -->
 
 ## Use it
@@ -113,3 +115,7 @@ Browse digitized issues from Abbotsford, Bella Coola and New Westminster. Enter 
 Edit the source URLs and example in `feature.json`. Run `python3 scripts/refresh_feature.py` to rebuild the saved collection, then run the normal project tests and build. Source dates and field definitions appear beside the results.
 
 After all three UBC inventories validate, `bc-newspapers/status.json` records the time of that check, including repeat checks that find no changes. The issue dates come from UBC.
+
+## Optional Trove search
+
+Only an explicit submission or example sends the separate query to the shared CoolCode Worker at `/api/headlinevault/trove`. It uses a server secret, limits requests and returns up to ten linked records. Results stay out of saved data and exports. The source link also works during outages.
