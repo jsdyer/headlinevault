@@ -112,12 +112,12 @@ def search_sample(settings, destination, key, now):
         start = first + timedelta(weeks=offset)
         if start.isoformat() in weeks:
             continue
-        result = request("https://search.mediacloud.org/api/search/story-list",
+        result = request("https://search.mediacloud.org/api/search/sample",
                          {"Authorization": "Token " + key},
                          {"q":"*", "cs":settings["collection_id"], "platform":"onlinenews-mediacloud",
                           "start":start.isoformat(), "end":(start + timedelta(days=6)).isoformat(),
-                          "page_size":1000, "randomize":1})
-        stories = result["stories"]
+                          "limit":1000})
+        stories = result["sample"]
         if not isinstance(stories, list) or len(stories) > 1000:
             raise SourceError("unexpected story result")
         index = {}

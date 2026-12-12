@@ -34,7 +34,7 @@ class SampleTests(unittest.TestCase):
         import json
         now = datetime(2026, 12, 12, tzinfo=timezone.utc)
         with TemporaryDirectory() as temp, patch.object(views, 'request') as req:
-            req.return_value = {'stories':[{'title':'Climate, climate policy', 'url':'https://example.org'}]*20}
+            req.return_value = {'sample':[{'title':'Climate, climate policy', 'url':'https://example.org'}]*20}
             for _ in range(2):
                 views.search_sample({'collection_id':1}, Path(temp), 'fixture', now)
             self.assertEqual(req.call_count, 12)
