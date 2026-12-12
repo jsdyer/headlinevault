@@ -241,6 +241,8 @@ def main():
                 page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/coverage/?view=full")
                 page.wait_for_selector("#live-topic")
                 assert not page.input_value("#live-topic")
+                assert "one-time" in page.inner_text("#live-consent")
+                assert "latest 12 complete weeks" in page.inner_text("main")
                 assert len(posts)==3
                 page.fill("#live-topic","Canada")
                 page.click("#use-sample")
