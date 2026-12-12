@@ -22,7 +22,16 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+_last_query = None
+
+
 def request(url, headers=None, params=None, body=None, xml=False):
+    global _last_query
+    # The normal Media Cloud account allows two searches per minute.
+    # Pace both the weekly samples and the full-collection counts.
+    if _last_query is not None:
+        time.sleep(max(0, 32 - (time.monotonic() - _last_query)))
+    _last_query = time.monotonic()
     if params:
         url += "?" + urlencode(params)
     headers = {"User-Agent": "CoolCode source collection (+https://coolcode.ca/)", **(headers or {})}
@@ -110,14 +119,10 @@ def search_sample(settings, destination, key, now):
             weeks = {w["start"]: w for w in old["weeks"] if first.isoformat() <= w["start"] <= end.isoformat()}
     # Keep each complete week independently. A quota response can then resume
     # on a later run without repeating successful requests.
-    last = 0
     for offset in reversed(range(12)):
         start = first + timedelta(weeks=offset)
         if start.isoformat() in weeks:
             continue
-        if last:
-            time.sleep(max(0, 16 - (time.monotonic() - last)))
-        last = time.monotonic()
         result = request("https://search.mediacloud.org/api/search/sample",
                          {"Authorization": "Token " + key},
                          {"q":"*", "cs":settings["collection_id"], "platform":"onlinenews-mediacloud",
