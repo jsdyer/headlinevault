@@ -8,7 +8,7 @@ Use This day 100 years ago to browse the same calendar date a century earlier; s
  Coverage counts digitized issues for the three named titles. A missing day can reflect publication schedules or gaps in the digitized collection. UBC hosts the scans and full-text search, and each issue carries its own rights statement. To see how many issues survive from a decade, select the town and search the decade label such as 1910s.
 
 Search Australian newspapers with Trove from the optional panel beside the main search. How did Australian papers cover the same story? The National Library of Australia supplies these references through Trove. Open a headline to read the page and check its rights. The U.S. filters apply only to the U.S. archive.
-Use Modern news coverage for twelve weeks of Media Cloud story counts and their share of indexed coverage alongside the historical newspaper desk.
+In Modern news coverage, enter words to see how often they appeared together in weekly samples of U.S. national headlines. Open Housing & wildfire for two hand-picked searches across all indexed stories.
 <!-- /coolcode:guide -->
 
 ## Use it
@@ -123,6 +123,6 @@ Only an explicit submission or example sends the separate query to the shared Co
 
 ## Modern news coverage
 
-Open [Modern news coverage](https://coolcode.ca/headlinevault/coverage/) in the navigation. Track how often housing and wildfire appear in Media Cloud’s U.S. national online-news collection over twelve completed weeks. Choose a week to see matches and the collection total, or switch between share and counts. The archive retains the previous complete capture if a weekly interval is incomplete.
+Open [Modern news coverage](https://coolcode.ca/headlinevault/coverage/) in the navigation. Custom searches run locally against weekly samples of up to 1,000 headlines returned by Media Cloud’s search/sample API for the U.S. national collection. The inverted index stores word membership per week, with no public story IDs or article text. Terms are case-insensitive whole words combined with AND. The collector retains complete weeks for up to twelve weeks. Housing and wildfire are editorial examples queried separately via count-over-time across all indexed stories in the collection. Choose a week to see matches and the collection total, or switch between share and counts. The archive retains the previous complete capture if a weekly interval is incomplete.
 
 The trusted main build reads these GitHub Actions secrets: MEDIA_CLOUD_API_KEY (Media Cloud Search). Edit `web/coverage/settings.json` to configure the selection. Run `python scripts/source_views.py` to refresh due series locally or dispatch the Pages workflow. The collector validates each source independently and retains its most recent successful public tables in `web/coverage/captures/`. Each capture includes a check time, units, period labels and source identity for reuse. All API requests run on the server.

@@ -1,3 +1,4 @@
+import {words,countTitles} from './match.mjs';
 const ns = 'http://www.w3.org/2000/svg';
 const fmt = new Intl.NumberFormat('en', {maximumFractionDigits:2});
 function svg(tag,attrs,text='') {
@@ -11,12 +12,11 @@ function menu(parent,label,options) {
   for(const [value,name] of options) select.add(new Option(name,value));
   l.append(select);parent.append(l);return select;
 }
-for(const panel of document.querySelectorAll('.series-chart')){
-  const {rows,headers,columns,title,source}=JSON.parse(panel.querySelector('script').textContent);
+function draw(panel,{rows,headers,columns,title,source}){
   const controls=panel.querySelector('.chart-controls');
   const measure=menu(controls,'Measure',columns.map(i=>[i,headers[i]]));
   const moment=menu(controls,headers[0],rows.map((row,i)=>[i,row[0]]));
-  moment.selectedIndex=rows.length-1;
+  moment.selectedIndex=source==='headlines'?rows.reduce((best,r,i)=>r[1]>=rows[best][1]?i:best,0):rows.length-1;
   function render() {
     const col=Number(measure.value), index=Number(moment.value), row=rows[index];
     const valid=rows.map((r,i)=>[i,r[col]]).filter(([,n])=>Number.isFinite(n));
@@ -45,12 +45,71 @@ for(const panel of document.querySelectorAll('.series-chart')){
       render();
     });
     panel.querySelector('.chart-picture').replaceChildren(image);
-    panel.querySelector('.chart-reading').textContent=source==='mediacloud'?
-      'Week of '+row[0]+' · '+fmt.format(row[1])+' of '+fmt.format(row[2])+' indexed stories matched “'+title.toLowerCase()+'” ('+(row[3]==null?'share unavailable':fmt.format(row[3])+'%')+').':
-      row[0]+' · '+headers[col]+' · '+(Number.isFinite(row[col])?format(row[col]):'Unavailable')+(source==='coders'?' · Peak at '+row[2]+' local time':'');
+    const unitName=source==='headlines'?'sampled headlines':'indexed stories';
+    panel.querySelector('.chart-reading').textContent='Week of '+row[0]+' · '+fmt.format(row[1])+' of '+fmt.format(row[2])+' '+unitName+' matched “'+title.toLowerCase()+'” ('+(row[3]==null?'share unavailable':fmt.format(row[3])+'%')+').';
     panel.querySelector('.chart-range').textContent='Highest '+format(high[1])+' on '+rows[high[0]][0]+'. Lowest '+format(low[1])+' on '+rows[low[0]][0]+'.';
   }
   measure.onchange=moment.onchange=render;
-  let width=0;new ResizeObserver(entries=>{const next=entries[0].contentRect.width;if(next!==width){width=next;render();}}).observe(panel);
-  render();
+  let width=0;const watch=new ResizeObserver(entries=>{const next=entries[0].contentRect.width;if(next!==width){width=next;render();}});watch.observe(panel);
+  render();return watch;
 }
+
+for (const panel of document.querySelectorAll('#features .series-chart')) {
+  draw(panel, JSON.parse(panel.querySelector('script').textContent));
+}
+
+const $=id=>document.getElementById(id);
+const form=$('topic-form'), topic=$('topic'), status=$('search-status'), plot=$('custom-chart');
+let index, revision=0, observer;
+function switchMode(custom){
+  $('custom').hidden=!custom;
+  $('features').hidden=custom;
+  $('search-mode').setAttribute('aria-pressed',String(custom));
+  $('feature-mode').setAttribute('aria-pressed',String(!custom));
+}
+$('feature-mode').onclick=()=>switchMode(false);
+$('search-mode').onclick=()=>{switchMode(true);topic.focus();};
+async function search(){
+  const current=++revision;
+  const terms=words(topic.value), tag=terms.join(' ');
+  if(observer)observer.disconnect();
+  plot.hidden=true;
+  $('custom-counts').hidden=true;
+  if(!terms.length){status.textContent='Enter at least one word or number.';return;}
+  status.textContent='Searching sampled headlines…';
+  try{
+    if(!index){
+      const response=await fetch('captures/title-index.json');
+      if(!response.ok)throw Error();
+      index=await response.json();
+    }
+    if(current!==revision)return;
+    const rows=countTitles(index.weeks,terms);
+    const matched=rows.reduce((sum,r)=>sum+r[1],0), total=rows.reduce((sum,r)=>sum+r[2],0);
+    const through=new Date(rows.at(-1)[0]+'T00:00:00Z');
+    through.setUTCDate(through.getUTCDate()+6);
+    const range=rows[0][0]+' to '+through.toISOString().slice(0,10);
+    $('scope').textContent=fmt.format(total)+' sampled headlines · '+rows.length+' weeks · '+range;
+    if(!matched){
+      status.textContent='No sampled headlines matched “'+tag+'”. Stories outside this sample may still cover it. Try a shorter search or another spelling.';
+      return;
+    }
+    status.textContent=fmt.format(matched)+' of '+fmt.format(total)+' sampled headlines matched “'+tag+'” ('+fmt.format(100*matched/total)+'%).';
+    const headers=['Week starting','Matching headlines','Sample size','Share (%)'];
+    plot.querySelector('.chart-controls').replaceChildren();
+    plot.hidden=false;
+    observer=draw(plot,{rows,headers,columns:[3,1],title:tag,source:'headlines'});
+    $('custom-rows').replaceChildren(...rows.map(row=>{
+      const tr=document.createElement('tr');
+      row.forEach((n,i)=>{const td=document.createElement(i?'td':'th');if(!i)td.scope='row';
+        td.textContent=i?fmt.format(n)+(i===3?'%':''):n;tr.append(td);});
+      return tr;
+    }));
+    $('custom-counts').hidden=false;
+  }catch{
+    if(current===revision)status.textContent='The headline sample could not load. Try again or open the two full collection examples.';
+  }
+}
+form.onsubmit=e=>{e.preventDefault();search();};
+for(const btn of document.querySelectorAll('[data-topic]'))btn.onclick=()=>{topic.value=btn.dataset.topic;search();};
+search();
