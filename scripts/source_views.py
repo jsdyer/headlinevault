@@ -69,11 +69,17 @@ def number(value):
 SECTION = "coverage"
 
 
-def coverage(settings, key, now):
+def week_starts(now):
     # Leave the current partial week and the last three days out of comparisons.
     cutoff = now.date() - timedelta(days=3)
     end = cutoff - timedelta(days=cutoff.weekday() + 1)
     start = end - timedelta(days=83)
+    return [start + timedelta(weeks=i) for i in range(12)]
+
+
+def coverage(settings, key, now):
+    weeks = week_starts(now)
+    start, end = weeks[0], weeks[-1] + timedelta(days=6)
     combined = {}
     for term in settings["terms"]:
         raw = request("https://search.mediacloud.org/api/search/count-over-time",
@@ -91,8 +97,7 @@ def coverage(settings, key, now):
         if len(points) != 84:
             raise SourceError("incomplete twelve-week series")
         rows = []
-        for i in range(12):
-            week = start + timedelta(days=i * 7)
+        for week in weeks:
             counts = [points[week + timedelta(days=j)] for j in range(7)]
             matching, indexed = map(sum, zip(*counts))
             rows.append([week.isoformat(), matching, indexed, round(100 * matching / indexed, 2) if indexed else None])
@@ -102,25 +107,67 @@ def coverage(settings, key, now):
             for term, rows in combined.items()]
 
 
-READERS = {"mediacloud": ("MEDIA_CLOUD_API_KEY", coverage, 7)}
+READERS = {"mediacloud": ("MEDIA_CLOUD_API_KEY", coverage)}
+
+
+def current_tables(record, settings, now):
+    # A seven-day age threshold can skip a new week after even a small cron delay.
+    expected = [day.isoformat() for day in week_starts(now)]
+    tables = record.get("tables", [])
+    return (record.get("collection") == settings["collection_id"]
+            and [table["title"] for table in tables] == [term.capitalize() for term in settings["terms"]]
+            and all([row[0] for row in table["rows"]] == expected for table in tables))
+
+
+def record_freshness(destination, settings, now):
+    """Advance the public check only after both sources cover the same complete weeks."""
+    titles = destination / "title-index.json"
+    counts = destination / "mediacloud.json"
+    if not titles.exists() or not counts.exists():
+        return
+    record = json.loads(counts.read_text())
+    if not current_tables(record, settings, now):
+        return
+    sample = json.loads(titles.read_text())
+    weeks = sample["weeks"]
+    expected = week_starts(now)
+    if (sample["collection"] != settings["collection_id"]
+            or [week["start"] for week in weeks] != [d.isoformat() for d in expected]
+            or any(not 10 <= week["size"] <= 1000 or not week["words"] for week in weeks)):
+        return
+    path = destination / "freshness.json"
+    details = {
+        "collection": sample["collection"],
+        "through": (expected[-1] + timedelta(days=6)).isoformat(),
+        "weeks": len(weeks),
+        "headlines": sum(week["size"] for week in weeks),
+        "topics": [t["title"] for t in record["tables"]],
+        "stories_checked": record["checked"],
+    }
+    if path.exists():
+        prior = json.loads(path.read_text())
+        if prior.get("checked") and all(prior.get(k) == v for k, v in details.items()):
+            return
+    pending = path.with_suffix(".tmp")
+    pending.write_text(json.dumps({"checked": now.isoformat(timespec="seconds"), **details}, indent=2) + "\n")
+    pending.replace(path)
+
 
 def search_sample(settings, destination, key, now):
     """Keep local word membership only. No text, story identifiers, URLs or search logs."""
     import re
     import unicodedata
     target = destination / "title-index.json"
-    cutoff = now.date() - timedelta(days=3)
-    end = cutoff - timedelta(days=cutoff.weekday() + 1)
-    first = end - timedelta(days=83)
+    dates = week_starts(now)
+    expected = {day.isoformat() for day in dates}
     weeks = {}
     if target.exists():
         old = json.loads(target.read_text())
         if old["collection"] == settings["collection_id"]:
-            weeks = {w["start"]: w for w in old["weeks"] if first.isoformat() <= w["start"] <= end.isoformat()}
+            weeks = {w["start"]: w for w in old["weeks"] if w["start"] in expected}
     # Keep each complete week independently. A quota response can then resume
     # on a later run without repeating successful requests.
-    for offset in reversed(range(12)):
-        start = first + timedelta(weeks=offset)
+    for start in reversed(dates):
         if start.isoformat() in weeks:
             continue
         result = request("https://search.mediacloud.org/api/search/sample",
@@ -154,28 +201,29 @@ def search_sample(settings, destination, key, now):
         tmp.replace(target)
 
 
-def main():
+def main(now=None):
     directory = ROOT / "web" / SECTION
     settings = json.loads((directory / "settings.json").read_text())
     destination = directory / "captures"
     destination.mkdir(exist_ok=True)
-    now = datetime.now(timezone.utc)
+    now = now or datetime.now(timezone.utc)
     if token := os.environ.get("MEDIA_CLOUD_API_KEY"):
         try:
             search_sample(settings, destination, token, now)
         except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
             reason = str(exc) if isinstance(exc, SourceError) else type(exc).__name__
             print(f"::warning::Headline sample unavailable ({reason}). Retained completed weeks.")
-    for source, (binding, reader, interval) in READERS.items():
+    force = os.environ.get("REFRESH_DATA", "").lower() == "true"
+    for source, (binding, reader) in READERS.items():
         target = destination / (source + ".json")
         if target.exists():
             prior = json.loads(target.read_text())
-            if len(prior["tables"][0]["rows"]) >= 12 and now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval):
+            if not force and current_tables(prior, settings, now):
                 print(f"{source}: retained current public capture")
                 continue
         status_path = destination / (source + "-status.json")
         status = json.loads(status_path.read_text()) if status_path.exists() else {}
-        if status.get("error") and now - datetime.fromisoformat(status["attempted"]) < timedelta(hours=12):
+        if not force and status.get("error") and now - datetime.fromisoformat(status["attempted"]) < timedelta(hours=12):
             continue
         if not os.environ.get(binding):
             print(f"::warning::{source}: missing {binding}")
@@ -196,11 +244,14 @@ def main():
         if error:
             print(f"::warning::{source}: {error}. Last good capture retained.")
             continue
-        record = {"checked": now.isoformat(timespec="seconds"), "source": source, "tables": data}
+        record = {"checked": now.isoformat(timespec="seconds"), "source": source,
+                  "collection": settings["collection_id"], "tables": data}
         pending = target.with_suffix(".tmp")
         pending.write_text(json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
         pending.replace(target)
         print(f"{source}: verified {sum(len(t['rows']) for t in data)} public rows")
+
+    record_freshness(destination, settings, now)
 
 
 def chart_panel(table, source):

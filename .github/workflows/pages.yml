@@ -2,13 +2,14 @@ name: Headline Vault · Check and publish
 on:
   pull_request:
   schedule:
-    - cron: "39 7 * * 1"
+    # The previous Sunday is eligible after three full days of indexing.
+    - cron: "39 7 * * 4"
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
       refresh_data:
-        description: Refresh saved searches
+        description: Refresh saved searches and recheck Media Cloud counts
         type: boolean
         default: false
 permissions:
@@ -34,6 +35,7 @@ jobs:
           python-version: '3.12'
       - name: Collect public source tables
         env:
+          REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data }}
           MEDIA_CLOUD_API_KEY: ${{ secrets.MEDIA_CLOUD_API_KEY }}
         run: python scripts/source_views.py
       - name: Save verified tables

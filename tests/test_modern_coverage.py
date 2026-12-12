@@ -42,3 +42,72 @@ class SampleTests(unittest.TestCase):
             self.assertNotIn('example.org', text)
             week = json.loads(text)['weeks'][0]
             self.assertEqual(week['words']['climate'], list(range(20)))
+
+
+class RefreshTests(unittest.TestCase):
+    def test_sunday_becomes_eligible_after_three_full_days(self):
+        wednesday = datetime(2026, 12, 16, 23, 59, tzinfo=timezone.utc)
+        thursday = wednesday + timedelta(minutes=1)
+        self.assertEqual(views.week_starts(wednesday)[-1], date(2026, 11, 30))
+        self.assertEqual(views.week_starts(thursday)[-1], date(2026, 12, 7))
+
+    def test_schedule_manual_refresh_and_joint_freshness(self):
+        import json
+        import os
+        from tempfile import TemporaryDirectory
+
+        def fixture(url, headers, params):
+            if url.endswith("/sample"):
+                return {"sample": [{"title": "A headline"}] * 20}
+            start = date.fromisoformat(params["start"])
+            rows = [{"date": (start + timedelta(days=i)).isoformat(), "count": 3, "total_count": 30}
+                    for i in range(84)]
+            return {"count_over_time": {"counts": rows}}
+
+        settings = {"collection_id": 1, "collection_name": "Test", "terms": ["housing", "wildfire"]}
+        first = datetime(2026, 12, 12, 12, tzinfo=timezone.utc)
+        next_run = datetime(2026, 12, 17, 7, 39, tzinfo=timezone.utc)
+        with TemporaryDirectory() as temp, patch.object(views, "ROOT", Path(temp)), \
+                patch.dict(os.environ, {"MEDIA_CLOUD_API_KEY": "fixture", "REFRESH_DATA": "false"}), \
+                patch.object(views, "request", side_effect=fixture) as request:
+            base = Path(temp) / "web" / "coverage"
+            base.mkdir(parents=True)
+            (base / "settings.json").write_text(json.dumps(settings))
+            marker = base / "captures" / "freshness.json"
+            views.main(first)
+            self.assertEqual(request.call_count, 14)
+            self.assertEqual(json.loads(marker.read_text())["through"], "2026-12-06")
+            stamp = marker.read_text()
+            request.reset_mock()
+            views.main(first + timedelta(days=1))
+            request.assert_not_called()
+            self.assertEqual(marker.read_text(), stamp)
+
+            # Less than seven days since the previous capture but a new week is due.
+            views.main(next_run)
+            self.assertEqual(request.call_count, 3)
+            self.assertEqual(json.loads(marker.read_text())["through"], "2026-12-13")
+            self.assertEqual(json.loads(marker.read_text())["headlines"], 240)
+
+            # A manual recheck does not redraw twelve random samples.
+            request.reset_mock()
+            with patch.dict(os.environ, {"REFRESH_DATA": "true"}):
+                views.main(next_run + timedelta(hours=1))
+            self.assertEqual(request.call_count, 2)
+            self.assertTrue(all(c.args[0].endswith("count-over-time") for c in request.call_args_list))
+
+            # Counts alone cannot advance a joint freshness timestamp.
+            previous = marker.read_text()
+            def sample_failure(url, headers, params):
+                if url.endswith("/sample"):
+                    raise views.SourceError("sample unavailable")
+                return fixture(url, headers, params)
+            request.side_effect = sample_failure
+            later = next_run + timedelta(weeks=1)
+            views.main(later)
+            self.assertEqual(marker.read_text(), previous)
+            request.side_effect = fixture
+            request.reset_mock()
+            views.main(later + timedelta(hours=1))
+            self.assertEqual(request.call_count, 1)
+            self.assertEqual(json.loads(marker.read_text())["through"], "2026-12-20")
