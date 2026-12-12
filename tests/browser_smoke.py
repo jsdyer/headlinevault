@@ -150,6 +150,43 @@ def main():
                 page.get_by_role("link",name="The Evening Post, front page").wait_for()
                 assert page.locator("#query").input_value() == "Halifax"
                 assert page.locator("#saved-fallback ol li").count() == 4
+                # Exercise the local news comparison against a stable sample.
+                weeks = [{"start":f"2026-01-{i:02d}", "size":10,
+                          "words":{"canada":[1,2],"canadian":[2,3],"mexico":[3,4]}}
+                         for i in [1,8,15,22,29]]
+                page.route("**/captures/title-index.json",lambda r:r.fulfill(json={"weeks":weeks}))
+                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/coverage/")
+                page.wait_for_selector("#custom-chart svg")
+                page.fill("#topic", "Canada Canadian")
+                page.fill("#topic-compare", "Mexico")
+                page.select_option("#rule","any")
+                page.select_option("#period","4")
+                assert "4 matched both topics and 16 matched at least one" in page.inner_text("#search-status")
+                assert page.locator("#custom-chart svg path").count() == 2
+                assert page.locator("#custom-rows tr").count() == 4
+                assert "12 of 40" in page.inner_text("#search-status")
+                page.click("#custom-counts summary")
+                page.click("#more-news summary")
+                assert 'article_title:"canada" OR article_title:"canadian"' in page.inner_text("#queries")
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.click("#feature-mode")
+                assert page.locator("#features svg").count() >= 2
+                page.click("#search-mode")
+                assert page.input_value("#topic-compare") == "Mexico"
+                assert page.input_value("#period") == "4"
+                page.fill("#topic-compare", "Canadian CANADA")
+                page.press("#topic-compare","Enter")
+                assert "same words" in page.inner_text("#search-status")
+                assert not page.is_visible("#custom-chart")
+                page.fill("#topic", "missing")
+                page.fill("#topic-compare", "Mexico")
+                page.press("#topic-compare","Enter")
+                assert "0 of 40" in page.inner_text("#search-status")
+                assert page.is_visible("#custom-chart")
+                page.fill("#topic-compare", "")
+                page.press("#topic","Enter")
+                assert "No sampled" in page.inner_text("#search-status")
+                assert not page.is_visible("#custom-chart")
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, real saved pages, pins, export, custom query, raw source import/rejection, recovery pagination, failure retention and mobile layout")

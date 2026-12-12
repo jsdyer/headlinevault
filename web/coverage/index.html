@@ -1,22 +1,33 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Modern news coverage · Headline Vault · CoolCode</title><meta name="description" content="Search sampled U.S. news headlines for your own words and compare the weekly share with two full collection examples from Media Cloud."><link rel="canonical" href="https://coolcode.ca/headlinevault/coverage/">
+<title>Modern news coverage · Headline Vault · CoolCode</title><meta name="description" content="Compare the weekly share of two topics in sampled U.S. news headlines. Explore full collection examples for housing and wildfire separately."><link rel="canonical" href="https://coolcode.ca/headlinevault/coverage/">
 <link rel="stylesheet" href="../style.css"><script defer src="/assets/tool-layout.js" referrerpolicy="no-referrer"></script>
 </head><body><header class="top"><a href="https://coolcode.ca/">CoolCode<span> / ARCHIVE DESK</span></a><nav><a href="../#method">Sources & method</a><a href="https://github.com/jsdyer/headlinevault">Source code</a></nav></header>
 <nav class="tool-views" aria-label="Tool views"><a href="../">Newspaper archive</a><a href="./" aria-current="page">Modern news coverage</a></nav><main class="source-view" id="main"><h1>What made the headlines?</h1>
 <p>See how often a topic appeared in Media Cloud’s U.S. national news collection.</p>
 <div class="modes" role="group" aria-label="Coverage type"><button id="search-mode" aria-pressed="true">Search headlines</button><button id="feature-mode" aria-pressed="false">Housing &amp; wildfire</button></div>
 <section id="custom">
-<form id="topic-form"><label for="topic">Words in the same headline</label>
-<div><input id="topic" type="search" maxlength="96" required value="Canada" placeholder="Try space station"><button>Show trend</button></div></form>
-<div class="samples">Try <button data-topic="Canada">Canada</button> <button data-topic="AI">AI</button> <button data-topic="prices">Prices</button> <button data-topic="climate change">Climate change</button></div>
+<form id="topic-form" autocomplete="off">
+<label>Topic<input id="topic" type="search" maxlength="96" required value="Canada" placeholder="Try space station"></label>
+<label>Compare with (optional)<input id="topic-compare" type="search" maxlength="96" placeholder="Try Mexico"></label>
+<label>Match per topic<select id="rule"><option value="all">All words</option><option value="any">Any word</option></select></label>
+<label>Period<select id="period"><option value="0">All weeks</option></select></label>
+<button>Show trend</button>
+</form>
+<div class="samples">Try <button data-topic="Canada" data-against="Mexico">Canada vs Mexico</button> <button data-topic="AI">AI</button> <button data-topic="prices">Prices</button> <button data-topic="climate change">Climate change</button></div>
+<p class="match-guide" id="match-guide"></p>
 <p id="scope"></p>
-<p id="search-status" role="status"></p>
+<div id="search-status" role="status"></div>
 <div class="series-chart" id="custom-chart" hidden>
 <div class="chart-controls"></div><div class="chart-picture"></div><p class="chart-reading" aria-live="polite"></p><p class="chart-range"></p>
 </div>
 <details id="custom-counts" hidden><summary>See weekly headline counts</summary>
-<div class="data-scroll"><table><thead><tr><th scope="col">Week starting</th><th scope="col">Matches</th><th scope="col">Headlines sampled</th><th scope="col">Share</th></tr></thead><tbody id="custom-rows"></tbody></table></div></details>
-<p>Each week we take a random sample of up to 1,000 headlines. Your browser looks for every word you enter, in any order, and counts each matching headline once. “Fire” and “fires” are separate words. Searches stay on your device.</p>
+<div class="data-scroll"><table><thead><tr id="custom-head"></tr></thead><tbody id="custom-rows"></tbody></table></div></details>
+<details id="more-news" hidden><summary>Search beyond this sample on Media Cloud</summary>
+<p>Copy a query below into <a href="https://search.mediacloud.org/" target="_blank" rel="noreferrer">Media Cloud</a> under <strong>Advanced Search</strong>. Choose a collection and dates there. You may need to sign in. Your words stay on this device until you share them.</p>
+<div id="queries"></div>
+<p>Media Cloud’s <a href="https://www.mediacloud.org/documentation/query-guide">search rules</a> and archive can give different results.</p>
+</details>
+<p>Each week we sample up to 1,000 U.S. national news headlines from Media Cloud. A story outside the sample can still cover your topic. Small changes from week to week can happen by chance.</p>
 </section>
 <section id="features" hidden>
 <h2>Two searches across the full collection</h2>
