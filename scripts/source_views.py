@@ -63,7 +63,7 @@ def coverage(settings, key, now):
     # Leave the current partial week and the last three days out of comparisons.
     cutoff = now.date() - timedelta(days=3)
     end = cutoff - timedelta(days=cutoff.weekday() + 1)
-    start = end - timedelta(days=27)
+    start = end - timedelta(days=83)
     combined = {}
     for term in settings["terms"]:
         raw = request("https://search.mediacloud.org/api/search/count-over-time",
@@ -78,10 +78,10 @@ def coverage(settings, key, now):
             if not (isinstance(count, int) and isinstance(total, int) and 0 <= count <= total):
                 raise SourceError("invalid daily story count")
             points[day] = (count, total)
-        if len(points) != 28:
-            raise SourceError("incomplete four-week series")
+        if len(points) != 84:
+            raise SourceError("incomplete twelve-week series")
         rows = []
-        for i in range(4):
+        for i in range(12):
             week = start + timedelta(days=i * 7)
             counts = [points[week + timedelta(days=j)] for j in range(7)]
             matching, indexed = map(sum, zip(*counts))
@@ -104,7 +104,7 @@ def main():
         target = destination / (source + ".json")
         if target.exists():
             prior = json.loads(target.read_text())
-            if now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval):
+            if len(prior["tables"][0]["rows"]) >= 12 and now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval):
                 print(f"{source}: retained current public capture")
                 continue
         status_path = destination / (source + "-status.json")
@@ -137,6 +137,17 @@ def main():
         print(f"{source}: verified {sum(len(t['rows']) for t in data)} public rows")
 
 
+def chart_panel(table, source):
+    records = sorted(table["rows"], key=lambda row: row[0])
+    columns = [3, 1]
+    header = table["headers"]
+    series = {"rows": records, "headers": header, "columns": columns, "source": source, "title": table["title"]}
+    payload = json.dumps(series, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
+    return ('<div class="series-chart"><script type="application/json">' + payload + '</script>'
+            '<div class="chart-controls"></div><div class="chart-picture"></div><p class="chart-reading" aria-live="polite"></p>'
+            '<p class="chart-range"></p></div>')
+
+
 def tables(view, source):
     path = view / SECTION / "captures" / (source + ".json")
     state = path.with_name(source + "-status.json")
@@ -151,6 +162,8 @@ def tables(view, source):
     text = [note, f'<p class="datum">Source checked {escape(record["checked"][:10])} UTC</p>']
     for table in record["tables"]:
         text.append(f'<h2>{escape(table["title"])}</h2><p>{escape(table["note"])}</p>')
+        text.append(chart_panel(table, source))
+        text.append('<details><summary>See the underlying figures</summary>')
         text.append('<div class="data-scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table><thead><tr>')
         for header in table["headers"]:
             text.append(f'<th scope="col">{escape(header)}</th>')
@@ -161,7 +174,7 @@ def tables(view, source):
                 label = escape(str(value)) if value is not None else "Unavailable"
                 text.append(f'<th scope="row">{label}</th>' if i == 0 else f"<td>{label}</td>")
             text.append("</tr>")
-        text.append("</tbody></table></div>")
+        text.append("</tbody></table></div></details>")
     return "".join(text)
 
 

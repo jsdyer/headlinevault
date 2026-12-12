@@ -14,12 +14,12 @@ class ModernCoverage(unittest.TestCase):
         def capture(url, headers, params):
             start = date.fromisoformat(params["start"])
             rows = [{"date": (start + timedelta(days=i)).isoformat(), "count": i % 2, "total_count": i % 2 + 1}
-                    for i in range(28)]
+                    for i in range((date.fromisoformat(params["end"]) - start).days + 1)]
             return {"count_over_time": {"counts": rows}}
         settings = {"terms": ["housing"], "collection_name": "Example", "collection_id": 1}
         with patch.object(views, "request", side_effect=capture):
             table, = views.coverage(settings, "fixture", now)
-        self.assertEqual(len(table["rows"]), 4)
+        self.assertEqual(len(table["rows"]), 12)
         self.assertEqual(table["rows"][0][1:], [3, 10, 30.0])
         with patch.object(views, "request", return_value={"count_over_time": {"counts": []}}):
             with self.assertRaisesRegex(views.SourceError, "incomplete"):
