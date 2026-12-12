@@ -107,6 +107,10 @@ def main():
             if now - datetime.fromisoformat(prior["checked"]) < timedelta(days=interval):
                 print(f"{source}: retained current public capture")
                 continue
+        status_path = destination / (source + "-status.json")
+        status = json.loads(status_path.read_text()) if status_path.exists() else {}
+        if status.get("error") and now - datetime.fromisoformat(status["attempted"]) < timedelta(hours=12):
+            continue
         if not os.environ.get(binding):
             print(f"::warning::{source}: missing {binding}")
             continue
@@ -115,11 +119,16 @@ def main():
             if not data or not all(part.get("headers") and part.get("rows") for part in data):
                 raise SourceError("no usable public rows")
         except SourceError as exc:
-            print(f"::warning::{source}: {exc}. Last good capture retained.")
-            continue
+            error = str(exc)
         except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError) as exc:
             detail = f": {exc.args[0]}" if isinstance(exc, KeyError) and str(exc.args[0]).isidentifier() else ""
-            print(f"::warning::{source}: unexpected {type(exc).__name__}{detail}. Last good capture retained.")
+            error = f"unexpected {type(exc).__name__}{detail}"
+        else:
+            error = ""
+        if error or status.get("error"):
+            status_path.write_text(json.dumps({"attempted": now.isoformat(timespec="seconds"), "error": error}) + "\n")
+        if error:
+            print(f"::warning::{source}: {error}. Last good capture retained.")
             continue
         record = {"checked": now.isoformat(timespec="seconds"), "source": source, "tables": data}
         pending = target.with_suffix(".tmp")
@@ -130,10 +139,16 @@ def main():
 
 def tables(view, source):
     path = view / SECTION / "captures" / (source + ".json")
+    state = path.with_name(source + "-status.json")
+    attempt = json.loads(state.read_text()) if state.exists() else {}
+    note = ""
+    if attempt.get("error"):
+        note = (f'<p class="datum">The source did not return a verified table on {escape(attempt["attempted"][:10])} UTC. '
+                'The collector will retry.</p>')
     if not path.exists():
-        return '<p class="datum">Awaiting the first verified capture.</p>'
+        return note or '<p class="datum">Awaiting the first verified capture.</p>' 
     record = json.loads(path.read_text())
-    text = [f'<p class="datum">Source checked {escape(record["checked"][:10])} UTC</p>']
+    text = [note, f'<p class="datum">Source checked {escape(record["checked"][:10])} UTC</p>']
     for table in record["tables"]:
         text.append(f'<h2>{escape(table["title"])}</h2><p>{escape(table["note"])}</p>')
         text.append('<div class="data-scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table><thead><tr>')
