@@ -1,6 +1,7 @@
 """Collect small, dated public series and render the source view offline."""
 import json
 import math
+import time
 import os
 from datetime import date, datetime, timedelta, timezone
 from html import escape
@@ -107,11 +108,16 @@ def search_sample(settings, destination, key, now):
         old = json.loads(target.read_text())
         if old["collection"] == settings["collection_id"]:
             weeks = {w["start"]: w for w in old["weeks"] if first.isoformat() <= w["start"] <= end.isoformat()}
-    changed = False
-    for offset in range(12):
+    # Keep each complete week independently. A quota response can then resume
+    # on a later run without repeating successful requests.
+    last = 0
+    for offset in reversed(range(12)):
         start = first + timedelta(weeks=offset)
         if start.isoformat() in weeks:
             continue
+        if last:
+            time.sleep(max(0, 16 - (time.monotonic() - last)))
+        last = time.monotonic()
         result = request("https://search.mediacloud.org/api/search/sample",
                          {"Authorization": "Token " + key},
                          {"q":"*", "cs":settings["collection_id"], "platform":"onlinenews-mediacloud",
@@ -136,9 +142,7 @@ def search_sample(settings, destination, key, now):
         if size < 10:
             raise SourceError("too few searchable titles")
         weeks[start.isoformat()] = {"start":start.isoformat(), "size":size, "words":index}
-        changed = True
         print("Title index", start.isoformat(), size, "sampled news titles")
-    if changed and len(weeks) == 12:
         tmp = target.with_suffix(".tmp")
         tmp.write_text(json.dumps({"collection":settings["collection_id"], "weeks":[weeks[k] for k in sorted(weeks)]},
                                   ensure_ascii=False, separators=(",", ":")) + "\n")
@@ -156,7 +160,7 @@ def main():
             search_sample(settings, destination, token, now)
         except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
             reason = str(exc) if isinstance(exc, SourceError) else type(exc).__name__
-            print(f"::warning::Headline sample unavailable ({reason}). Keeping the previous index.")
+            print(f"::warning::Headline sample unavailable ({reason}). Retained completed weeks.")
     for source, (binding, reader, interval) in READERS.items():
         target = destination / (source + ".json")
         if target.exists():

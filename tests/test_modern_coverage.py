@@ -33,7 +33,7 @@ class SampleTests(unittest.TestCase):
         from unittest.mock import patch
         import json
         now = datetime(2026, 12, 12, tzinfo=timezone.utc)
-        with TemporaryDirectory() as temp, patch.object(views, 'request') as req:
+        with TemporaryDirectory() as temp, patch.object(views.time, 'sleep'), patch.object(views, 'request') as req:
             req.return_value = {'sample':[{'title':'Climate, climate policy', 'url':'https://example.org'}]*20}
             for _ in range(2):
                 views.search_sample({'collection_id':1}, Path(temp), 'fixture', now)
