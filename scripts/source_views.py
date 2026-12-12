@@ -94,12 +94,69 @@ def coverage(settings, key, now):
 
 READERS = {"mediacloud": ("MEDIA_CLOUD_API_KEY", coverage, 7)}
 
+def search_sample(settings, destination, key, now):
+    """Keep local word membership only. No text, story identifiers, URLs or search logs."""
+    import re
+    import unicodedata
+    target = destination / "title-index.json"
+    cutoff = now.date() - timedelta(days=3)
+    end = cutoff - timedelta(days=cutoff.weekday() + 1)
+    first = end - timedelta(days=83)
+    weeks = {}
+    if target.exists():
+        old = json.loads(target.read_text())
+        if old["collection"] == settings["collection_id"]:
+            weeks = {w["start"]: w for w in old["weeks"] if first.isoformat() <= w["start"] <= end.isoformat()}
+    changed = False
+    for offset in range(12):
+        start = first + timedelta(weeks=offset)
+        if start.isoformat() in weeks:
+            continue
+        result = request("https://search.mediacloud.org/api/search/story-list",
+                         {"Authorization": "Token " + key},
+                         {"q":"*", "cs":settings["collection_id"], "platform":"onlinenews-mediacloud",
+                          "start":start.isoformat(), "end":(start + timedelta(days=6)).isoformat(),
+                          "page_size":1000, "randomize":1})
+        stories = result["stories"]
+        if not isinstance(stories, list) or len(stories) > 1000:
+            raise SourceError("unexpected story result")
+        index = {}
+        size = 0
+        for item in stories:
+            title = item.get("title")
+            if not isinstance(title, str) or not title.strip():
+                continue
+            words = set(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", title).lower()))
+            if not words:
+                continue
+            for word in sorted(words):
+                if len(word) <= 70:
+                    index.setdefault(word, []).append(size)
+            size += 1
+        if size < 10:
+            raise SourceError("too few searchable titles")
+        weeks[start.isoformat()] = {"start":start.isoformat(), "size":size, "words":index}
+        changed = True
+        print("Title index", start.isoformat(), size, "sampled news titles")
+    if changed and len(weeks) == 12:
+        tmp = target.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"collection":settings["collection_id"], "weeks":[weeks[k] for k in sorted(weeks)]},
+                                  ensure_ascii=False, separators=(",", ":")) + "\n")
+        tmp.replace(target)
+
+
 def main():
     directory = ROOT / "web" / SECTION
     settings = json.loads((directory / "settings.json").read_text())
     destination = directory / "captures"
     destination.mkdir(exist_ok=True)
     now = datetime.now(timezone.utc)
+    if token := os.environ.get("MEDIA_CLOUD_API_KEY"):
+        try:
+            search_sample(settings, destination, token, now)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            reason = str(exc) if isinstance(exc, SourceError) else type(exc).__name__
+            print(f"::warning::Headline sample unavailable ({reason}). Keeping the previous index.")
     for source, (binding, reader, interval) in READERS.items():
         target = destination / (source + ".json")
         if target.exists():

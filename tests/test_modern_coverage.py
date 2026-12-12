@@ -24,3 +24,21 @@ class ModernCoverage(unittest.TestCase):
         with patch.object(views, "request", return_value={"count_over_time": {"counts": []}}):
             with self.assertRaisesRegex(views.SourceError, "incomplete"):
                 views.coverage(settings, "fixture", now)
+
+class SampleTests(unittest.TestCase):
+    def test_search_index_has_only_weekly_word_membership(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        import json
+        now = datetime(2026, 12, 12, tzinfo=timezone.utc)
+        with TemporaryDirectory() as temp, patch.object(views, 'request') as req:
+            req.return_value = {'stories':[{'title':'Climate, climate policy', 'url':'https://example.org'}]*20}
+            for _ in range(2):
+                views.search_sample({'collection_id':1}, Path(temp), 'fixture', now)
+            self.assertEqual(req.call_count, 12)
+            text = (Path(temp)/'title-index.json').read_text()
+            self.assertNotIn('example.org', text)
+            week = json.loads(text)['weeks'][0]
+            self.assertEqual(week['words']['climate'], list(range(20)))
