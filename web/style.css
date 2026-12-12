@@ -39,7 +39,7 @@
 
 .modes,.samples{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}
 .modes{border-bottom:1px solid var(--line);padding-bottom:.8rem}
-.modes [aria-pressed="true"],#topic-form button{background:#164d54;color:white}
+.modes [aria-pressed="true"],#topic-form button,#live-submit{background:#164d54;color:white}
 #topic-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto auto auto;align-items:end;gap:.75rem;margin:1rem 0 .8rem}
 #topic-form label{display:grid;gap:.25rem;font-size:.94rem;font-weight:bold;min-width:0}
 #topic-form input,#topic-form select,#topic-form button{width:100%;min-width:0;padding:.55rem .65rem;border:1px solid #849697;border-radius:.25rem;font-size:1rem;height:3rem}
@@ -54,12 +54,21 @@
 #search-status .topic-key.second{border-top:3px dashed #ad4721}
 #search-status .overlap{font-size:.94rem;font-weight:400}
 .chart-picture svg{cursor:crosshair}
-#custom details{margin-block:.8rem}
-#custom summary{cursor:pointer;font-weight:650}
-#custom th{min-width:6rem;overflow-wrap:anywhere}
+#custom details,#live details{margin-block:.8rem}
+#custom summary,#live summary{cursor:pointer;font-weight:650}
+#custom th,#live th{min-width:6rem;overflow-wrap:anywhere}
 #queries>div{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:.7rem 0}
 #queries code{flex:1 1 15rem;user-select:all}
 #features[hidden],#custom[hidden],#custom-chart[hidden],#custom-counts[hidden]{display:none}
 @media(max-width:920px){#topic-form{grid-template-columns:repeat(4,minmax(0,1fr))}#topic-form label:nth-child(-n+2),#topic-form button{grid-column:span 2}}
 @media(max-width:695px){#topic-form{grid-template-columns:repeat(2,minmax(0,1fr))}.modes button{font-size:.85rem;padding:.6rem .45rem}.chart-controls label{min-width:0;flex:1 1 8rem}}
 @media(max-width:365px){#topic-form select{padding:.45rem 1.25rem .45rem .35rem;font-size:.87rem;background-position:right .2rem center}}
+
+.live-fields{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.75rem}
+.live-fields select{padding-right:2.3rem}
+#live-consent{font-size:.94rem;margin:.7rem 0}
+#live-status{font-weight:650;overflow-wrap:anywhere}
+#use-sample{background:transparent;color:inherit;border:0;padding:0;text-decoration:underline;text-underline-offset:4px;font:inherit;text-align:left}
+#live[hidden],#live-chart[hidden],#live-counts[hidden]{display:none}
+@media(max-width:695px){.live-fields{grid-template-columns:1fr 1.35fr}.live-fields label:first-child{grid-column:1/-1}#live-submit{width:100%}}
+@media(max-width:420px){.live-fields{grid-template-columns:minmax(0,1fr)}}

@@ -1,7 +1,7 @@
 {
   "id": "headlinevault",
   "title": "Headline Vault",
-  "description": "Browse historic U.S. newspapers and search Australian headlines through Trove. Open the original pages and follow a story across borders.",
+  "description": "Browse historic U.S. and Australian newspapers, compare modern U.S. headlines and chart coverage of your own topic.",
   "category": "media",
   "tags": [
     "newspapers",
@@ -10,7 +10,9 @@
     "research",
     "OCR",
     "Trove",
-    "Australian newspapers"
+    "Australian newspapers",
+    "Media Cloud",
+    "news coverage"
   ],
   "icon": "folder-search",
   "url": "/headlinevault/",
@@ -19,6 +21,6 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Live Library of Congress searches, saved starting examples and Australian newspaper references from the National Library of Australia. Media Cloud provides weekly U.S. headline samples for local topic comparisons and full collection counts for two example queries."
+    "detail": "Library of Congress and Trove supply historic newspaper references. Media Cloud provides U.S. headline samples for local comparisons and indexed story counts for saved examples and optional visitor searches."
   }
 }

@@ -1,4 +1,5 @@
 """Exercise the built starter at a project subpath in Chromium."""
+from datetime import date, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -174,6 +175,56 @@ def main():
                 page.click("#search-mode")
                 assert page.input_value("#topic-compare") == "Mexico"
                 assert page.input_value("#period") == "4"
+                # Opening the full collection and editing fields must never forward a search.
+                posts = []
+                def counts(route):
+                    headers = {"Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"Content-Type",
+                               "Access-Control-Allow-Methods":"POST, OPTIONS", "Access-Control-Expose-Headers":"Retry-After"}
+                    if route.request.method == "OPTIONS":
+                        return route.fulfill(status=204, headers=headers)
+                    request = route.request
+                    assert request.method == "POST" and "referer" not in request.headers
+                    assert request.url.endswith("/api/headlinevault/counts")
+                    query = request.post_data_json
+                    posts.append(query)
+                    if len(posts) == 2:
+                        return route.fulfill(status=429, headers={**headers,"Retry-After":"32"}, json={"error":{"code":"rate_limit"}})
+                    if len(posts) == 3:
+                        return route.fulfill(status=503, headers=headers, json={"error":{"code":"not_configured"}})
+                    end = date.fromisoformat(query["end"])
+                    rows = [[str(end-timedelta(days=83-i*7)), i, 100] for i in range(12)]
+                    route.fulfill(headers=headers, json={"data":{"collection":34412234, "rows":rows}, "fetched_at":"2026-04-02T00:00:00Z"})
+                page.route("**/api/headlinevault/counts",counts)
+                page.click("#live-mode")
+                assert page.input_value("#live-topic") == "Canada Canadian"
+                assert page.input_value("#live-rule") == "any"
+                page.fill("#live-topic","stars *")
+                page.click("#live-submit")
+                assert "letter or number" in page.inner_text("#live-status")
+                page.fill("#live-topic","space station")
+                page.select_option("#live-rule","phrase")
+                selected = page.select_option("#live-end",index=2)[0]
+                assert not posts
+                page.click("#live-submit")
+                page.wait_for_selector("#live-chart svg", timeout=5000)
+                assert posts == [{"query":"space station", "mode":"phrase", "end":selected}]
+                assert "66 of 1,200 indexed stories (5.5%)" in page.inner_text("#live-status")
+                assert page.locator("#live-rows tr").count() == 12
+                page.select_option("#live-chart label:first-child select", "1")
+                assert "High 11" in page.inner_text("#live-chart .chart-range")
+                page.click("#live-counts summary")
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.click("#search-mode")
+                assert page.input_value("#topic-compare") == "Mexico"
+                page.click("#live-mode")
+                assert page.input_value("#live-topic") == "space station"
+                page.click("#live-submit")
+                page.wait_for_function("document.querySelector('#live-status').textContent.includes('32 seconds')",timeout=5000)
+                assert not page.is_visible("#live-chart")
+                page.click("#live-submit")
+                page.wait_for_function("document.querySelector('#live-status').textContent.includes('not connected')",timeout=5000)
+                assert len(posts)==3 and "space" not in page.url
+                page.click("#search-mode")
                 page.fill("#topic-compare", "Canadian CANADA")
                 page.press("#topic-compare","Enter")
                 assert "same words" in page.inner_text("#search-status")
@@ -187,6 +238,14 @@ def main():
                 page.press("#topic","Enter")
                 assert "No sampled" in page.inner_text("#search-status")
                 assert not page.is_visible("#custom-chart")
+                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/coverage/?view=full")
+                page.wait_for_selector("#live-topic")
+                assert not page.input_value("#live-topic")
+                assert len(posts)==3
+                page.fill("#live-topic","Canada")
+                page.click("#use-sample")
+                page.wait_for_selector("#custom-chart svg")
+                assert len(posts)==3
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, real saved pages, pins, export, custom query, raw source import/rejection, recovery pagination, failure retention and mobile layout")

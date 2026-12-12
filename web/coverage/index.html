@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Modern news coverage · Headline Vault · CoolCode</title><meta name="description" content="Compare the weekly share of two topics in sampled U.S. news headlines. Explore full collection examples for housing and wildfire separately."><link rel="canonical" href="https://coolcode.ca/headlinevault/coverage/">
+<title>Modern news coverage · Headline Vault · CoolCode</title><meta name="description" content="Compare the weekly share of two topics in sampled U.S. news headlines. Check your own topic across 12 weeks of Media Cloud’s indexed U.S. news stories."><link rel="canonical" href="https://coolcode.ca/headlinevault/coverage/">
 <link rel="stylesheet" href="../style.css"><script defer src="/assets/tool-layout.js" referrerpolicy="no-referrer"></script>
 </head><body><header class="top"><a href="https://coolcode.ca/">CoolCode<span> / ARCHIVE DESK</span></a><nav><a href="../#method">Sources & method</a><a href="https://github.com/jsdyer/headlinevault">Source code</a></nav></header>
 <nav class="tool-views" aria-label="Tool views"><a href="../">Newspaper archive</a><a href="./" aria-current="page">Modern news coverage</a></nav><main class="source-view" id="main"><h1>What made the headlines?</h1>
 <p>See how often a topic appeared in Media Cloud’s U.S. national news collection.</p>
-<div class="modes" role="group" aria-label="Coverage type"><button id="search-mode" aria-pressed="true">Search headlines</button><button id="feature-mode" aria-pressed="false">Housing &amp; wildfire</button></div>
+<div class="modes" role="group" aria-label="Coverage type"><button id="search-mode" aria-pressed="true">Headline sample</button><button id="live-mode" aria-pressed="false">Full collection</button><button id="feature-mode" aria-pressed="false">Housing &amp; wildfire</button></div>
 <section id="custom">
 <form id="topic-form" autocomplete="off">
 <label>Topic<input id="topic" type="search" maxlength="96" required value="Canada" placeholder="Try space station"></label>
@@ -28,6 +28,26 @@
 <p>Media Cloud’s <a href="https://www.mediacloud.org/documentation/query-guide">search rules</a> and archive can give different results.</p>
 </details>
 <p>Each week we sample up to 1,000 U.S. national news headlines from Media Cloud. A story outside the sample can still cover your topic. Small changes from week to week can happen by chance.</p>
+</section>
+<section id="live" hidden>
+<p>How much coverage did your topic get? Count matching stories in Media Cloud’s U.S. national collection over 12 full weeks. Switch between counts and the share of all stories indexed each week.</p>
+<form id="live-form" autocomplete="off">
+<div class="live-fields">
+<label>Topic<input type="search" id="live-topic" placeholder="Try electric vehicles" maxlength="80" required spellcheck="false" aria-describedby="live-guide"></label>
+<label>Match<select id="live-rule"><option value="all">All words</option><option value="any">Any word</option><option value="phrase">Exact phrase</option></select></label>
+<label>12 weeks ending<select id="live-end"><option value="">Latest available</option></select></label>
+</div>
+<p class="match-guide" id="live-guide">Use up to 8 words and 80 characters. Each week runs Monday through Sunday. We allow three full days for indexing.</p>
+<p id="live-consent">Checking sends your topic and date selection to Media Cloud through CoolCode. Only weekly totals come back. Leave out personal information.</p>
+<button id="live-submit" aria-describedby="live-consent">Check full collection</button>
+</form>
+<p role="status" id="live-status"></p>
+<div class="series-chart" id="live-chart" hidden>
+<div class="chart-controls"></div><div class="chart-picture"></div><p class="chart-reading" aria-live="polite"></p><p class="chart-range"></p>
+</div>
+<details id="live-counts" hidden><summary>See weekly story counts</summary>
+<div class="data-scroll"><table><thead><tr id="live-head"></tr></thead><tbody id="live-rows"></tbody></table></div></details>
+<p class="match-guide">You can also <button type="button" id="use-sample">try this topic in the headline sample</button> or choose other sources in <a href="https://search.mediacloud.org/" target="_blank" rel="noreferrer">Media Cloud Advanced Search</a>.</p>
 </section>
 <section id="features" hidden>
 <h2>Two searches across the full collection</h2>

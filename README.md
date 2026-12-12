@@ -8,7 +8,7 @@ Use This day 100 years ago to browse the same calendar date a century earlier; s
  Coverage counts digitized issues for the three named titles. A missing day can reflect publication schedules or gaps in the digitized collection. UBC hosts the scans and full-text search, and each issue carries its own rights statement. To see how many issues survive from a decade, select the town and search the decade label such as 1910s.
 
 Search Australian newspapers with Trove from the optional panel beside the main search. How did Australian papers cover the same story? The National Library of Australia supplies these references through Trove. Open a headline to read the page and check its rights. The U.S. filters apply only to the U.S. archive.
-In Modern news coverage, compare two topics in the same samples of U.S. national headlines. Choose all or any words per topic and check how many headlines matched both. Housing & wildfire uses all indexed stories for two separate examples.
+In Modern news coverage, compare two topics in the same samples of U.S. national headlines. Choose all or any words per topic and check how many headlines matched both. Open Full collection to check your own topic over any available 12 weeks. Check full collection sends your words and period through CoolCode to Media Cloud for weekly counts and shares. Sample comparisons stay on your device. Housing & wildfire shows two saved examples.
 <!-- /coolcode:guide -->
 
 ## Use it
@@ -123,13 +123,23 @@ Only an explicit submission or example sends the separate query to the shared Co
 
 ## Modern news coverage
 
-Open [Modern news coverage](https://coolcode.ca/headlinevault/coverage/) in the navigation. Custom searches run locally against weekly samples of up to 1,000 headlines returned by Media Cloud’s search/sample API for the U.S. national collection. The inverted index stores word membership per week, with no public story IDs or article text. The collector retains complete weeks for up to twelve weeks.
+Open [Modern news coverage](https://coolcode.ca/headlinevault/coverage/) in the navigation. The Headline sample tab searches locally against weekly samples of up to 1,000 headlines returned by Media Cloud’s search/sample API for the U.S. national collection. The inverted index stores word membership per week, with no public story IDs or article text. The collector retains complete weeks for up to twelve weeks.
 
 Enter one topic or add a second topic to compare. **All words** requires each whole word in any order. **Any word** lets you group alternatives such as `Canada Canadian`. Matching ignores capitalization and punctuation. The period menu offers all available weeks and shorter windows of four or eight weeks when available. Each line divides matches by that week's sample size. The summary uses the total sample for the selected period. The weekly table shows the overlap so a headline that mentions both topics can be counted just once in the combined total.
 
-Searches stay in the browser. To explore other collections or periods, open **Search beyond this sample** and copy a generated [title query](https://www.mediacloud.org/documentation/query-guide) into [Media Cloud Advanced Search](https://search.mediacloud.org/). Choose sources and dates there. Results may differ because the archive and matching rules differ. This handoff sends no search automatically and uses no Worker or client credential.
+Sample searches stay in the browser. To explore other collections or periods, open **Search beyond this sample** and copy a generated [title query](https://www.mediacloud.org/documentation/query-guide) into [Media Cloud Advanced Search](https://search.mediacloud.org/). Choose sources and dates there. Results may differ because the archive and matching rules differ. This handoff sends no search automatically and uses no Worker or client credential.
 
 Housing and wildfire are editorial examples queried separately via count-over-time across all indexed stories in the collection. Choose a week to see matches and the collection total, or switch between share and counts. The archive retains the previous complete capture if a weekly interval is incomplete.
+
+### Full collection searches
+
+Open [Full collection](https://coolcode.ca/headlinevault/coverage/?view=full) and enter a topic of up to eight words and 80 characters. You can use letters, digits, spaces, hyphens, apostrophes and periods. Choose **All words**, **Any word** or **Exact phrase**. The Worker quotes each word before joining with AND or OR, or quotes the whole phrase. Choose the latest twelve Monday–Sunday weeks or a window ending up to 103 weeks earlier. The latest end date allows three complete days for indexing. Older topics or weeks may have gaps.
+
+Only **Check full collection** submits the topic, match rule and optional Sunday to the shared CoolCode Worker at `POST /api/headlinevault/counts`. It queries Media Cloud’s U.S. national collection (34412234). Opening the tab, switching measures and viewing a week send no queries. The browser omits credentials and referrers and keeps terms out of URLs and browser storage. The Worker may cache aggregates for up to six hours. The checked time applies to the returned counts. The chart shows each week's matches divided by that week's indexed stories. The summary divides the total matches by all indexed stories over twelve weeks. The sample uses headline text and a different denominator, so compare only within each view.
+
+The Worker needs its own `MEDIA_CLOUD_API_KEY` secret. The Pages build secret cannot enable live requests. If the service is unavailable or rate limited, use **Headline sample** or copy a title query from that tab for Media Cloud. The sample treats exact phrases as all words in any order. No failed query retries automatically.
+
+Keep the fixed collection, window and validation in `web/coverage/full.mjs` aligned with the Worker when expanding coverage. Update both before adding a new collection. Use `node --test tests/*.test.mjs`, `python3 -m unittest discover -s tests -v`, `python3 scripts/build.py` and `python3 tests/browser_smoke.py` to verify the integration locally. The browser checks intercept the Worker, including unavailable and rate-limited cases. Push to main to publish the site through Pages. The Worker deploys separately.
 
 ### Refreshing modern coverage
 
@@ -137,4 +147,4 @@ The Pages workflow runs on Thursday at 07:39 UTC. Each new Monday–Sunday inter
 
 The main build uses the `MEDIA_CLOUD_API_KEY` GitHub Actions secret. Edit `web/coverage/settings.json` to configure the collection and topics. Use `python3 scripts/source_views.py` or dispatch the Pages workflow on main to collect missing weeks and update due story counts. For a fresh count of the same period use `REFRESH_DATA=true python3 scripts/source_views.py`. The workflow option **Refresh saved searches and recheck Media Cloud counts** also refreshes the historical Library of Congress searches. Leave it unchecked to avoid those separate requests.
 
-[Coverage freshness](https://coolcode.ca/headlinevault/coverage/captures/freshness.json) records `checked` in UTC only when the samples and all story tables cover the same twelve expected weeks. The `through` date is the final Sunday and `stories_checked` is the source check time for the story counts. A partial refresh or unchanged rebuild keeps the last successful timestamp. Public captures live in `web/coverage/captures/`. All Media Cloud API calls run in the collector.
+[Coverage freshness](https://coolcode.ca/headlinevault/coverage/captures/freshness.json) records `checked` in UTC only when the samples and all story tables cover the same twelve expected weeks. The `through` date is the final Sunday and `stories_checked` is the source check time for the story counts. A partial refresh or unchanged rebuild keeps the last successful timestamp. Public captures live in `web/coverage/captures/`. The collector handles the samples and saved examples. Visitor requests use the separate Worker.

@@ -1,4 +1,5 @@
 import {words,compareTitles,titleQuery} from './match.mjs';
+import {weekEnds,fetchStories} from './full.mjs';
 const ns = 'http://www.w3.org/2000/svg';
 const fmt = new Intl.NumberFormat('en', {maximumFractionDigits:2});
 const $=id=>document.getElementById(id);
@@ -18,7 +19,7 @@ function menu(parent,label,options) {
   for(const [value,name] of options) select.add(new Option(name,value));
   l.append(select);parent.append(l);return select;
 }
-const percent=n=>n==null?'share unavailable':fmt.format(n)+'%';
+const percent=n=>n==null?'share unavailable':n>0&&n<0.01?'<0.01%':fmt.format(n)+'%';
 
 function draw(panel,{rows,headers,columns,title,source,comparison,overlap}){
   const series=[{title,rows,color:'#22595b'}];
@@ -94,14 +95,25 @@ for (const panel of document.querySelectorAll('#features .series-chart')) {
 const form=$('topic-form'), topic=$('topic'), second=$('topic-compare'), status=$('search-status'), plot=$('custom-chart');
 const period=$('period'), rule=$('rule');
 let index, revision=0, observer;
-function switchMode(custom){
-  $('custom').hidden=!custom;
-  $('features').hidden=custom;
-  $('search-mode').setAttribute('aria-pressed',String(custom));
-  $('feature-mode').setAttribute('aria-pressed',String(!custom));
+const liveTopic=$('live-topic'),liveRule=$('live-rule'),liveEnd=$('live-end');
+const modes={custom:$('search-mode'),live:$('live-mode'),features:$('feature-mode')};
+function switchMode(next){
+  for(const [key,button] of Object.entries(modes)){
+    $(key).hidden=key!==next;
+    button.setAttribute('aria-pressed',String(key===next));
+  }
 }
-$('feature-mode').onclick=()=>switchMode(false);
-$('search-mode').onclick=()=>{switchMode(true);topic.focus();};
+modes.features.onclick=()=>switchMode('features');
+modes.custom.onclick=()=>{switchMode('custom');topic.focus();};
+modes.live.onclick=()=>{
+  if(!liveTopic.value && topic.value.length<=80){
+    liveTopic.value=topic.value;
+    liveRule.value=rule.value;
+  }
+  switchMode('live');
+  liveTopic.focus();
+};
+if(new URLSearchParams(location.search).get('view')==='full')switchMode('live');
 
 function queryControl(terms){
   const box=element('div'), code=element('code',titleQuery(terms,rule.value));
@@ -120,14 +132,14 @@ function queryControl(terms){
   return box;
 }
 
-function table(rows,labels,overlap){
+function table(rows,labels,overlap,prefix='custom'){
   const compare=rows.length===2;
-  const headings=['Week starting','Sample size',...labels];
+  const headings=['Week starting',prefix==='live'?'Indexed stories':'Sample size',...labels];
   if(compare)headings.push('Both');
-  $('custom-head').replaceChildren(...headings.map(text=>{
+  $(prefix+'-head').replaceChildren(...headings.map(text=>{
     const th=element('th',text);th.scope='col';return th;
   }));
-  $('custom-rows').replaceChildren(...rows[0].map(([start,,size],i)=>{
+  $(prefix+'-rows').replaceChildren(...rows[0].map(([start,,size],i)=>{
     const tr=element('tr'), week=element('th',start);
     week.scope='row';
     tr.append(week,element('td',fmt.format(size)));
@@ -135,7 +147,7 @@ function table(rows,labels,overlap){
     if(compare)tr.append(element('td',fmt.format(overlap[i])));
     return tr;
   }));
-  $('custom-counts').hidden=false;
+  $(prefix+'-counts').hidden=false;
 }
 
 function results(terms){
@@ -181,7 +193,7 @@ async function search(){
   observer?.disconnect();
   plot.hidden=$('custom-counts').hidden=$('more-news').hidden=true;
   $('scope').textContent='';
-  $('match-guide').textContent=(rule.value==='all'?'All words in a topic must appear together in a headline, in any order.':'A headline needs only one word from a topic to match.')+' We count each headline once per topic. “Fire” and “fires” differ. Searches stay on your device.';
+  $('match-guide').textContent=(rule.value==='all'?'All words in a topic must appear together in a headline, in any order.':'A headline needs only one word from a topic to match.')+' We count each headline once per topic. “Fire” and “fires” differ. Sample searches stay on your device.';
   if(terms.some(group=>!group.length)){status.textContent='Enter at least one word or number per topic.';return;}
   if(terms.some(group=>group.some(t=>t.length>70))){status.textContent='Use words of 70 characters or fewer.';return;}
   if(terms[1]&&terms[0].length===terms[1].length&&terms[0].every(t=>terms[1].includes(t))){
@@ -212,3 +224,53 @@ for(const btn of document.querySelectorAll('[data-topic]'))btn.onclick=()=>{
   search();
 };
 search();
+
+const livePlot=$('live-chart'),liveStatus=$('live-status'),liveSubmit=$('live-submit');
+const ends=weekEnds();
+liveEnd.options[0].textContent='Latest · '+ends[0];
+for(const end of ends)liveEnd.add(new Option(end,end));
+let liveObserver,liveRevision=0;
+function clearLive(){
+  liveRevision++;
+  liveObserver?.disconnect();
+  livePlot.hidden=$('live-counts').hidden=true;
+  liveStatus.textContent='';
+}
+$('live-form').oninput=clearLive;
+$('live-form').onsubmit=async event=>{
+  event.preventDefault();
+  if(liveSubmit.disabled)return;
+  clearLive();
+  const current=liveRevision;
+  const query=liveTopic.value.trim(),mode=liveRule.value;
+  const label=liveRule.selectedOptions[0].textContent;
+  liveSubmit.disabled=true;
+  liveStatus.textContent='Checking 12 weeks of indexed stories…';
+  try{
+    const {series,total,matches,through,checked}=await fetchStories({query,mode,end:liveEnd.value});
+    if(current!==liveRevision)return;
+    const scope='“'+query+'” · '+label+' · '+series[0][0]+' to '+through;
+    const summary=total?fmt.format(matches)+' of '+fmt.format(total)+' indexed stories ('+percent(100*matches/total)+').':'Media Cloud reported no indexed stories in this period.';
+    const hint=matches?'':total?' Try fewer words, a different match rule or another period.':' Try another period.';
+    liveStatus.replaceChildren(element('span',scope),element('br'),summary+hint,element('br'),
+      element('small','Media Cloud U.S. national collection · Checked '+checked));
+    if(!total)return;
+    livePlot.querySelector('.chart-controls').replaceChildren();
+    livePlot.hidden=false;
+    liveObserver=draw(livePlot,{rows:series,headers:['Week starting','Matching stories','Indexed stories','Share (%)'],
+      columns:[3,1],title:query,source:'stories'});
+    table([series],[query],[],'live');
+  }catch(err){
+    if(current===liveRevision)liveStatus.textContent=err.message;
+  }finally{liveSubmit.disabled=false;}
+};
+$('use-sample').onclick=()=>{
+  if(liveTopic.value.trim()){
+    topic.value=liveTopic.value;
+    second.value='';
+    rule.value=liveRule.value==='any'?'any':'all';
+    search();
+  }
+  switchMode('custom');
+  topic.focus();
+};
