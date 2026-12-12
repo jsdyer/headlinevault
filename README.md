@@ -8,6 +8,7 @@ Use This day 100 years ago to browse the same calendar date a century earlier; s
  Coverage counts digitized issues for the three named titles. A missing day can reflect publication schedules or gaps in the digitized collection. UBC hosts the scans and full-text search, and each issue carries its own rights statement. To see how many issues survive from a decade, select the town and search the decade label such as 1910s.
 
 Search Australian newspapers with Trove from the optional panel beside the main search. How did Australian papers cover the same story? The National Library of Australia supplies these references through Trove. Open a headline to read the page and check its rights. The U.S. filters apply only to the U.S. archive.
+Use Modern news coverage for four weeks of Media Cloud story counts alongside the historical newspaper desk.
 <!-- /coolcode:guide -->
 
 ## Use it
@@ -119,3 +120,9 @@ After all three UBC inventories validate, `bc-newspapers/status.json` records th
 ## Optional Trove search
 
 Only an explicit submission or example sends the separate query to the shared CoolCode Worker at `/api/headlinevault/trove`. It uses a server secret, limits requests and returns up to ten linked records. Results stay out of saved data and exports. The source link also works during outages.
+
+## Modern news coverage
+
+Open [Modern news coverage](https://coolcode.ca/headlinevault/coverage/) in the navigation. Track how often housing and wildfire appear in Media Cloud’s U.S. national online-news collection over four completed weeks. Counts reflect the outlets indexed by Media Cloud.
+
+The trusted main build reads these GitHub Actions secrets: MEDIA_CLOUD_API_KEY (Media Cloud Search). Edit `web/coverage/settings.json` to configure the selection. Run `python scripts/source_views.py` to refresh due series locally or dispatch the Pages workflow. The collector validates each source independently and retains its most recent successful public tables in `web/coverage/captures/`. Each capture includes a check time, units, period labels and source identity for reuse. All API requests run on the server.

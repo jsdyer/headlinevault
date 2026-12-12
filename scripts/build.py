@@ -43,6 +43,7 @@ def metadata(root=ROOT):
 
 
 def build(root=ROOT):
+    from source_views import publish_views
     tool = metadata(root)
     output = root / "dist"
     if output.is_symlink():
@@ -53,6 +54,7 @@ def build(root=ROOT):
     with tempfile.TemporaryDirectory(prefix="coolcode-tool-") as temporary:
         stage = Path(temporary) / "site"
         shutil.copytree(web, stage)
+        publish_views(stage)
         if (stage / 'data/captures.json').exists():
             shared=newspaper_manifest(json.loads((stage / 'data/captures.json').read_text()))
             (stage / 'data/newspapers.json').write_text(json.dumps(shared,ensure_ascii=False,indent=2)+'\n')
