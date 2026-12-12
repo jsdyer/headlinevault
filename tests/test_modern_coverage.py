@@ -104,7 +104,10 @@ class RefreshTests(unittest.TestCase):
                 return fixture(url, headers, params)
             request.side_effect = sample_failure
             later = next_run + timedelta(weeks=1)
-            views.main(later)
+            # Keep this simulated outage out of GitHub Actions workflow annotations.
+            with patch("builtins.print") as logged:
+                views.main(later)
+            self.assertTrue(any("Headline sample unavailable" in call.args[0] for call in logged.call_args_list))
             self.assertEqual(marker.read_text(), previous)
             request.side_effect = fixture
             request.reset_mock()
