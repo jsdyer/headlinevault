@@ -1,5 +1,5 @@
 import {words,compareTitles,titleQuery} from './match.mjs';
-import {weekEnds,fetchStories} from './full.mjs';
+import {weekEnds,fetchStories,sameEdition,compareWeeks} from './full.mjs';
 const ns = 'http://www.w3.org/2000/svg';
 const fmt = new Intl.NumberFormat('en', {maximumFractionDigits:2});
 const $=id=>document.getElementById(id);
@@ -67,7 +67,7 @@ function draw(panel,{rows,headers,columns,title,source,comparison,overlap}){
       const r=s.rows[index];
       return '“'+s.title+'” '+fmt.format(r[1])+' ('+percent(r[3])+')';
     });
-    if(comparison)selected.push('Both '+fmt.format(overlap[index]));
+    if(comparison&&overlap)selected.push('Both '+fmt.format(overlap[index]));
     panel.querySelector('.chart-reading').textContent='Week of '+row[0]+' · '+fmt.format(row[2])+' '+unit+' · '+selected.join(' · ');
     panel.querySelector('.chart-range').textContent=series.map(s=>{
       const valid=s.rows.filter(r=>Number.isFinite(r[col]));
@@ -133,7 +133,7 @@ function queryControl(terms){
 }
 
 function table(rows,labels,overlap,prefix='custom'){
-  const compare=rows.length===2;
+  const compare=rows.length===2 && overlap!=null;
   const headings=['Week starting',prefix==='live'?'Indexed stories':'Sample size',...labels];
   if(compare)headings.push('Both');
   $(prefix+'-head').replaceChildren(...headings.map(text=>{
@@ -233,9 +233,99 @@ let liveObserver,liveRevision=0;
 function clearLive(){
   liveRevision++;
   liveObserver?.disconnect();
-  livePlot.hidden=$('live-counts').hidden=true;
+  livePlot.hidden=$('live-tools').hidden=$('comparison-summary').hidden=$('live-counts').hidden=true;
   liveStatus.textContent='';
 }
+let pinned=null;
+const savedSeries=[...document.querySelectorAll('#features .series-chart script')].map(script=>{
+  const {title,rows}=JSON.parse(script.textContent);
+  return {query:title,label:'weekly search',series:rows.map(([start,n,size])=>[start,n,size,size?100*n/size:null])};
+});
+function showPinned(){
+  $('kept').hidden=!pinned;
+  liveEnd.disabled=!!pinned;
+  if(!pinned){
+    $('kept-label').textContent='';
+    return;
+  }
+  $('kept-label').textContent='Keeping “'+pinned.query+'” ('+pinned.label+') in this tab for the 12 weeks ending '+pinned.through+'. Choose another topic for the same weeks. Allow about half a minute between checks.';
+}
+function editTopic(){
+  liveTopic.value='';
+  liveTopic.focus();
+}
+function present(item){
+  const {query,mode,label,series,total,matches,through,checked}=item;
+  const scope='“'+query+'” · '+label+' · '+series[0][0]+' to '+through;
+  const summary=total?fmt.format(matches)+' of '+fmt.format(total)+' indexed stories ('+percent(100*matches/total)+').':'Media Cloud reported no indexed stories in this period.';
+  const hint=matches?'':total?' Try fewer words, a different match rule or another period.':' Try another period.';
+  liveStatus.replaceChildren(element('span',scope),element('br'),summary+hint,element('br'),
+    element('small','Media Cloud U.S. national collection · Checked '+checked));
+  if(!total)return;
+  const choices=[];
+  const overlay=$('overlay');
+  overlay.replaceChildren(new Option('Just this topic',''));
+  function addChoice(other){
+    if(!sameEdition(series,other.series))return;
+    choices.push(other);
+    overlay.add(new Option(other.query+' · '+other.label,String(choices.length-1)));
+  }
+  if(pinned && pinned!==item){
+    if(!sameEdition(series,pinned.series)){
+      liveStatus.append(element('p','Media Cloud revised the number of indexed stories. The two charts have different totals so they are shown separately. Use Show again for the kept topic.'));
+    }else if(query.toLowerCase()===pinned.query.toLowerCase() && mode===pinned.mode){
+      liveStatus.append(element('p','This is the same topic and match rule. Try a different search to compare.'));
+    }else addChoice(pinned);
+  }
+  for(const saved of savedSeries){
+    if([pinned?.query,query].some(q=>q?.toLowerCase()===saved.query.toLowerCase())) continue;
+    addChoice(saved);
+  }
+  $('live-tools').hidden=false;
+  $('overlay-label').hidden=!choices.length;
+  if(pinned && choices[0]===pinned)overlay.value='0';
+  const keep=$('keep-topic');
+  keep.textContent=pinned&&pinned!==item?'Keep this topic instead':'Keep this and compare another topic';
+  keep.onclick=()=>{
+    pinned=item;
+    if(![...liveEnd.options].some(option=>option.value===through))liveEnd.add(new Option(through,through));
+    liveEnd.value=through;
+    clearLive();
+    showPinned();
+    editTopic();
+  };
+  function plotResult(){
+    liveObserver?.disconnect();
+    const other=overlay.value===''?null:choices[Number(overlay.value)];
+    const detail=$('comparison-summary');
+    detail.replaceChildren();detail.hidden=!other;
+    if(other){
+      const {higher,lower,equal}=compareWeeks(series,other.series);
+      const first=element('b','“'+query+'” · '+label),second=element('b','“'+other.query+'” · '+other.label);
+      const note=element('span','First topic had more stories in '+higher+' weeks, fewer in '+lower+' and the same count in '+equal+'. A story can match both topics. Weeks without indexed stories are skipped.');
+      detail.append(first,second,note);
+    }
+    livePlot.querySelector('.chart-controls').replaceChildren();
+    livePlot.hidden=false;
+    liveObserver=draw(livePlot,{rows:series,headers:['Week starting','Matching stories','Indexed stories','Share (%)'],
+      columns:[3,1],title:query,source:'stories',comparison:other?{title:other.query,rows:other.series}:null});
+    const sameWords=other?.query.toLowerCase()===query.toLowerCase();
+    table(other?[series,other.series]:[series],other?[query+(sameWords?' · '+label:''),other.query+(sameWords?' · '+other.label:'')]:[query],null,'live');
+  }
+  overlay.onchange=plotResult;
+  plotResult();
+  $('unkeep').onclick=()=>{
+    pinned=null;showPinned();
+    if(!livePlot.hidden)present(item);
+  };
+}
+$('restore-kept').onclick=()=>{
+  if(!pinned)return;
+  clearLive();
+  liveTopic.value=pinned.query;
+  liveRule.value=pinned.mode;
+  present(pinned);
+};
 $('live-form').oninput=clearLive;
 $('live-form').onsubmit=async event=>{
   event.preventDefault();
@@ -249,17 +339,7 @@ $('live-form').onsubmit=async event=>{
   try{
     const {series,total,matches,through,checked}=await fetchStories({query,mode,end:liveEnd.value});
     if(current!==liveRevision)return;
-    const scope='“'+query+'” · '+label+' · '+series[0][0]+' to '+through;
-    const summary=total?fmt.format(matches)+' of '+fmt.format(total)+' indexed stories ('+percent(100*matches/total)+').':'Media Cloud reported no indexed stories in this period.';
-    const hint=matches?'':total?' Try fewer words, a different match rule or another period.':' Try another period.';
-    liveStatus.replaceChildren(element('span',scope),element('br'),summary+hint,element('br'),
-      element('small','Media Cloud U.S. national collection · Checked '+checked));
-    if(!total)return;
-    livePlot.querySelector('.chart-controls').replaceChildren();
-    livePlot.hidden=false;
-    liveObserver=draw(livePlot,{rows:series,headers:['Week starting','Matching stories','Indexed stories','Share (%)'],
-      columns:[3,1],title:query,source:'stories'});
-    table([series],[query],[],'live');
+    present({query,mode,label,series,total,matches,through,checked});
   }catch(err){
     if(current===liveRevision)liveStatus.textContent=err.message;
   }finally{liveSubmit.disabled=false;}

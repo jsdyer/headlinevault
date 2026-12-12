@@ -224,6 +224,24 @@ def main():
                 page.click("#live-submit")
                 page.wait_for_function("document.querySelector('#live-status').textContent.includes('not connected')",timeout=5000)
                 assert len(posts)==3 and "space" not in page.url
+                page.click("#live-submit")
+                page.click("#keep-topic")
+                assert page.is_disabled("#live-end") and page.input_value("#live-end")==selected
+                assert len(posts)==4
+                page.fill("#live-topic","space flight")
+                page.click("#live-submit")
+                page.wait_for_selector("#comparison-summary")
+                assert len(posts)==5 and posts[-1]["end"]==selected
+                assert page.locator("#live-chart path").count()==2
+                assert "same count in 12" in page.inner_text("#comparison-summary")
+                assert page.locator("#live-head th").count()==4
+                assert "Both" not in page.inner_text("#live-head")
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.click("#restore-kept")
+                assert page.input_value("#live-topic")=="space station"
+                page.click("#unkeep")
+                assert len(posts)==5 and page.is_enabled("#live-end")
+                assert "space" not in page.url
                 page.click("#search-mode")
                 page.fill("#topic-compare", "Canadian CANADA")
                 page.press("#topic-compare","Enter")
@@ -243,11 +261,11 @@ def main():
                 assert not page.input_value("#live-topic")
                 assert "one-time" in page.inner_text("#live-consent")
                 assert "latest 12 complete weeks" in page.inner_text("main")
-                assert len(posts)==3
+                assert len(posts)==5
                 page.fill("#live-topic","Canada")
                 page.click("#use-sample")
                 page.wait_for_selector("#custom-chart svg")
-                assert len(posts)==3
+                assert len(posts)==5
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, real saved pages, pins, export, custom query, raw source import/rejection, recovery pagination, failure retention and mobile layout")

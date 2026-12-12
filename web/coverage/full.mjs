@@ -64,3 +64,22 @@ export async function fetchStories({query,mode,end},request=fetch){
   if(!response.ok)throw Error(unavailable);
   return storyCounts(payload,end);
 }
+
+// A provider can revise historical indexing totals. Only draw a common
+// denominator if BOTH the week and the indexed population match throughout.
+export function sameEdition(a,b){
+  return Array.isArray(a)&&Array.isArray(b)&&a.length===12&&b.length===12&&
+    a.every(([date,,size],i)=>date===b[i]?.[0]&&size===b[i]?.[2]);
+}
+
+export function compareWeeks(a,b){
+  if(!sameEdition(a,b))return null;
+  let higher=0,lower=0,equal=0;
+  for(const [i,[,n,total]] of a.entries()){
+    if(!total)continue;
+    if(n>b[i][1])higher++;
+    else if(n<b[i][1])lower++;
+    else equal++;
+  }
+  return {higher,lower,equal};
+}

@@ -30,7 +30,8 @@
 <p>Each week we sample up to 1,000 U.S. national news headlines from Media Cloud. A story outside the sample can still cover your topic. Small changes from week to week can happen by chance.</p>
 </section>
 <section id="live" hidden>
-<p>How much coverage did your topic get? Count matching stories in Media Cloud’s U.S. national collection over 12 full weeks. Switch between counts and the share of all stories indexed each week.</p>
+<p>How much coverage did your topic get? Count matching stories in Media Cloud’s U.S. national collection over 12 full weeks. Switch between counts and share of coverage. Keep one result to compare with a second topic.</p>
+<div id="kept" hidden><span id="kept-label"></span> <button id="restore-kept" type="button">Show again</button> <button id="unkeep" type="button">Remove</button></div>
 <form id="live-form" autocomplete="off">
 <div class="live-fields">
 <label>Topic<input type="search" id="live-topic" placeholder="Try electric vehicles" maxlength="80" required spellcheck="false" aria-describedby="live-guide"></label>
@@ -42,6 +43,11 @@
 <button id="live-submit" aria-describedby="live-consent">Check full collection</button>
 </form>
 <p role="status" id="live-status"></p>
+<div id="live-tools" hidden>
+<button id="keep-topic" type="button">Keep this and compare another topic</button>
+<label id="overlay-label">Compare with<select id="overlay"></select></label>
+</div>
+<p id="comparison-summary" hidden></p>
 <div class="series-chart" id="live-chart" hidden>
 <div class="chart-controls"></div><div class="chart-picture"></div><p class="chart-reading" aria-live="polite"></p><p class="chart-range"></p>
 </div>

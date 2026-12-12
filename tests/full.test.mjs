@@ -60,3 +60,17 @@ test('fixed URL, no credentials or referrer, explicit JSON body, no retries',asy
   await assert.rejects(fetchStories(input,async()=>Response.json({error:{code:'not_configured'}},{status:503})),/not connected/);
   await assert.rejects(fetchStories(input,async()=>new Response('offline',{status:404})),/headline sample/);
 });
+
+import {sameEdition,compareWeeks} from '../web/coverage/full.mjs';
+
+test('only identical collections of weeks and denominators can be compared',()=>{
+  const a=storyCounts(fixture()).series;
+  const b=a.map(([d,n,t])=>[d,5,t]);
+  assert.deepEqual(compareWeeks(a,b),{higher:6,lower:5,equal:1});
+  assert.equal(sameEdition(a,b.slice(1)),false);
+  b[2][2]++;
+  assert.equal(compareWeeks(a,b),null);
+  b[2][2]--;
+  b[0][0]='2026-01-06';
+  assert.equal(sameEdition(a,b),false);
+});
