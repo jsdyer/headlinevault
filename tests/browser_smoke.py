@@ -151,6 +151,39 @@ def main():
                 page.get_by_role("link",name="The Evening Post, front page").wait_for()
                 assert page.locator("#query").input_value() == "Halifax"
                 assert page.locator("#saved-fallback ol li").count() == 4
+                # World news uses a retained real edition so future defaults may change.
+                page.get_by_role('link',name='World news').click()
+                page.wait_for_selector('#shares>div')
+                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/world/#week=2026-12-06&a=CA&b=UK&tag=ELECTION")
+                page.wait_for_function("document.querySelector('#shares').innerText.includes('94 of 1,684')")
+                assert '223 of 5,012' in page.inner_text('#shares')
+                assert '333 articles' in page.inner_text('#overlap')
+                assert page.locator('#counts tr').count() == 7
+                page.select_option('#second','AS')
+                page.fill('#find','housing prices')
+                page.locator('#choices button').first.click()
+                assert 'ECON_HOUSING_PRICES' in page.inner_text('#topic')
+                page.click('#share')
+                page.reload()
+                page.wait_for_selector('#shares>div')
+                assert page.input_value('#second') == 'AS'
+                if page.locator('#week option').count() > 1:
+                    older = page.locator('#week option').last.get_attribute('value')
+                    page.select_option('#week', older)
+                    page.wait_for_function('week => document.querySelector("#sampling").innerText.includes(week)',arg=older)
+                    page.select_option('#week', '2026-12-06')
+                    page.wait_for_function("document.querySelector('#sampling').innerText.includes('2026-12-06')")
+                assert 'ECON_HOUSING_PRICES' in page.inner_text('#topic')
+                page.click('#swap')
+                assert page.input_value('#second') == 'CA'
+                page.select_option('#first','CA')
+                assert page.input_value('#second') == 'AS'
+                page.locator('#related button').first.click()
+                assert page.input_value('#second') != 'AS'
+                page.set_viewport_size({"width": 320, "height": 844})
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.screenshot(path=str(screenshots / "world-mobile.png"), full_page=True)
+                page.set_viewport_size({"width": 390, "height": 844})
                 # Exercise the local news comparison against a stable sample.
                 weeks = [{"start":f"2026-01-{i:02d}", "size":10,
                           "words":{"canada":[1,2],"canadian":[2,3],"mexico":[3,4]}}

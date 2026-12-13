@@ -1,7 +1,7 @@
 {
   "id": "headlinevault",
   "title": "Headline Vault",
-  "description": "Browse historic U.S. and Australian newspapers, compare modern U.S. headlines and chart coverage of your own topic.",
+  "description": "Browse historic newspapers, search U.S. news and compare how often places and topics appear together in global reporting.",
   "category": "media",
   "tags": [
     "newspapers",
@@ -12,7 +12,9 @@
     "Trove",
     "Australian newspapers",
     "Media Cloud",
-    "news coverage"
+    "news coverage",
+    "GDELT",
+    "world news"
   ],
   "icon": "folder-search",
   "url": "/headlinevault/",
@@ -21,6 +23,6 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Library of Congress and Trove supply historic newspaper references. Media Cloud provides U.S. headline samples for local comparisons and indexed story counts for saved examples and optional visitor searches."
+    "detail": "Library of Congress, UBC and Trove supply newspaper records. Media Cloud indexes U.S. news. GDELT supplies a weekly sample of place and topic mentions."
   }
 }

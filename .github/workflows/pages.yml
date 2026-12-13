@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       refresh_data:
-        description: Refresh saved searches and recheck Media Cloud counts
+        description: Refresh saved searches, Media Cloud counts and the GDELT sample
         type: boolean
         default: false
 permissions:
@@ -18,7 +18,7 @@ jobs:
   capture-views:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     concurrency:
       group: headlinevault-extra-sources
       cancel-in-progress: false
@@ -38,12 +38,16 @@ jobs:
           REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data }}
           MEDIA_CLOUD_API_KEY: ${{ secrets.MEDIA_CLOUD_API_KEY }}
         run: python scripts/source_views.py
+      - name: Collect a complete GDELT sample
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
+        run: python scripts/world_news.py
       - name: Save verified tables
         id: save
         run: |
           if compgen -G 'web/coverage/captures/*.json' >/dev/null; then
             git add -- web/coverage/captures/*.json
           fi
+          git add -- web/world/editions.json web/world/editions/
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

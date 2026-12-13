@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>World news · Headline Vault · CoolCode</title>
+  <meta name="description" content="Compare the topics that appear alongside places in weekly samples of GDELT news coverage, and explore which places appear together.">
+  <link rel="canonical" href="https://coolcode.ca/headlinevault/world/">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./world.css">
+  <script defer src="/assets/tool-layout.js" referrerpolicy="no-referrer"></script>
+  <script type="module" src="./world.mjs"></script>
+</head>
+<body>
+<header class="top"><a href="https://coolcode.ca/">CoolCode<span> / ARCHIVE DESK</span></a><nav><a href="#method">Sources &amp; method</a><a href="https://github.com/jsdyer/headlinevault">Source code</a></nav></header>
+<nav class="tool-views" aria-label="Tool views"><a href="../">Newspaper archive</a><a href="../coverage/">Modern news coverage</a><a href="./" aria-current="page">World news</a></nav>
+<main id="main">
+  <h1>Two places in the news</h1>
+  <p class="intro">Choose two places and a topic. See how often the topic comes up in articles that mention each place, wherever those articles were published.</p>
+  <p role="status" id="status">Opening the weekly sample…</p>
+  <noscript>Enable JavaScript to explore these counts.</noscript>
+  <div hidden id="explorer">
+    <div class="controls">
+      <label>First place<select id="first"></select></label>
+      <button id="swap" aria-label="Swap places">⇄</button>
+      <label>Second place<select id="second"></select></label>
+      <label>Sample week (UTC)<select id="week"></select></label>
+    </div>
+    <div class="subline"><span id="scope"></span><a id="share">Link to this comparison</a></div>
+    <section>
+      <h2>Which topic stood out?</h2>
+      <div class="picker">
+        <label>Search GDELT topic tags<input id="find" type="search" autocomplete="off" placeholder="Try housing or climate" aria-controls="choices"></label>
+        <div><p id="hint" role="status"></p><div id="choices" class="buttons"></div></div>
+      </div>
+      <div class="tag-result" aria-live="polite">
+        <h3 id="topic"></h3>
+        <div id="shares"></div>
+        <p id="gap"></p>
+      </div>
+      <p class="note">Each percentage uses all sampled articles mentioning that place. The topic may concern a different part of the article. A few matches can move the percentage a lot for places with little coverage.</p>
+    </section>
+    <section>
+      <h2>Which places appear together?</h2>
+      <p id="overlap"></p>
+      <p class="note" id="connections"></p>
+      <div class="buttons" id="related"></div>
+      <details><summary>Compare all connections</summary><div id="all" class="buttons"></div></details>
+    </section>
+    <section>
+      <h2>When did coverage peak?</h2>
+      <p class="note">Each bar shows the share of that day’s sample mentioning the place across all topics. Both colours use the same scale.</p>
+      <div id="legend"></div>
+      <div id="days"></div>
+      <p class="note" id="scale"></p>
+      <details><summary>Daily article counts</summary><table><thead id="columns"></thead><tbody id="counts"></tbody></table></details>
+    </section>
+    <a id="edition" download>Download this week’s aggregate counts (JSON)</a>
+  </div>
+  <section id="method">
+    <h2>How to read the sample</h2>
+    <p>Source · <a href="https://www.gdeltproject.org/">The GDELT Project</a>, <a href="https://www.gdeltproject.org/data.html">Global Knowledge Graph</a>. This page uses automatic place and topic tags. A mention can refer to a place in passing. Tags can be missed or assigned in error.</p>
+    <p id="sampling"></p>
+    <p>We count each exact web address once per week, on the day we first see it in the sample. A story at several addresses can count more than once. Articles can mention both places. Only places with a recognized code and at least one mention appear here. Zero means no matches in the sample.</p>
+    <p>Each week’s counts come from this site. Searches stay in your browser. A comparison link contains the week, two places and the chosen tag.</p>
+    <a href="https://github.com/jsdyer/headlinevault#world-news">See the collection method</a>
+  </section>
+</main>
+</body>
+</html>
