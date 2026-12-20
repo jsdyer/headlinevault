@@ -23,6 +23,8 @@ In World news, try Election for Canada and the United Kingdom. Each bar shows th
 
 ## Use it
 
+The reading room steps through pages already loaded in this tab. Select a title to open the Library of Congress scan, or choose **View in results** for the page details and OCR excerpt. Pinning a page here also pins its result card. **Show pinned pages only** narrows both views, including pages pinned during earlier searches. **Clear fields** leaves results and pins intact. The century date preview also runs locally until you choose **Browse 100 years earlier**.
+
 1. Load a saved starting search or enter your own words. Choose an exact phrase, all/any words or a proximity search.
 2. Narrow dates, state/city of publication, exact newspaper title or LCCN. These fields are not restricted to a demonstration list.
 3. **Search the archive** sends the form through the CoolCode newspaper endpoint to the public loc.gov API. Previous results stay available during slow/failed requests. The Library currently allows 20 JSON requests/minute; the app spaces requests at least 3.5 seconds and has a bounded 90-second timeout.

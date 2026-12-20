@@ -4,6 +4,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
+import os
 import shutil
 import tempfile
 import threading
@@ -26,7 +27,7 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
+                browser = p.chromium.launch(executable_path=os.getenv("CHROME_BIN"))
                 page = browser.new_page(viewport={"width": 1280, "height": 1000})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
@@ -47,6 +48,25 @@ def main():
                 assert page.locator('#browse-town option').count() > 1
                 assert page.get_by_role('button',name='Copy page citation').count() == initial
                 page.locator('#reference-date').fill('2000-02-29')
+                assert page.inner_text('#paper-day') == '1900-02-28'
+                assert page.is_disabled('#earlier')
+                if initial > 1:
+                    page.click('#later')
+                    scan = page.locator('.record .scan').nth(1)
+                    assert page.get_attribute('#sheet-title','href') == scan.get_attribute('href')
+                    page.click('#preview-pin')
+                    assert page.inner_text('#pin-count') == '1'
+                    page.click('#see-sheet')
+                    assert scan.evaluate('(n) => n === document.activeElement')
+                    page.check('#pinned-only')
+                    assert page.inner_text('#folio') == '1 of 1 pinned'
+                    page.click('#preview-pin')
+                    assert page.is_visible('#no-sheets') and not page.is_visible('#reader')
+                    page.uncheck('#pinned-only')
+                page.click('#clear-fields')
+                assert not page.input_value('#query') and not page.input_value('#start')
+                assert page.locator('.record').count() == initial
+                page.click('#load-capture')
                 attempts = []
 
                 def temporary_failure(route):
