@@ -36,8 +36,12 @@ A source count is the Library's count for that query, not a count of verified ev
 ## When a live search fails
 
 If the Library returns a temporary HTTP 502, 503 or 504, the browser can repeat
-the same search once after eight seconds. Both attempts share the original
-time limit. The browser skips the retry when time is short, the service sends
+the same search once after eight seconds. Each attempt has its configured
+time limit. A retry can extend the full search by at most 30 seconds, including
+the wait. With the default settings the first attempt has up to 90 seconds
+and the whole search has up to 120 seconds. Redirects stop the request
+without forwarding private access details. The browser skips the retry when
+the original time is almost up, the service sends
 a Retry-After header, or the Library requests verification. Rate limits also
 stop the search. Each attempt goes through the shared service, so recovery
 leaves the first failure eligible for logging. Results can come from its cache.
