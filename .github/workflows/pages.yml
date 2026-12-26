@@ -35,7 +35,7 @@ jobs:
     outputs:
       revision: ${{ steps.save.outputs.revision }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: main
       - uses: actions/setup-python@v6
@@ -78,7 +78,7 @@ jobs:
       publish: ${{ steps.identity.outputs.publish }}
       revision: ${{ steps.built.outputs.revision }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}
           persist-credentials: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.offline }}
@@ -194,7 +194,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-python@v6
