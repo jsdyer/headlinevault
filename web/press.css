@@ -127,7 +127,7 @@ button { padding:.64rem .86rem; }
   .nameplate p { font-size:1rem; }
   .nameplate { padding-block:.65rem; }
   .tool-views { font-size:.8rem; }
-  .tool-views a { text-align:center; flex:1 1 0; padding:.6rem .3rem; }
+  .tool-views a { text-align:center; flex:1 1 50%; padding:.6rem .3rem; }
   #clear-fields { font-size:.82rem; }
   .century .date-row,.century .date-row:last-of-type { grid-template-columns:1fr; }
   .extra { justify-content:start; gap:.75rem 1.1rem; }
@@ -161,3 +161,6 @@ button { padding:.64rem .86rem; }
   .tool-views a { font-size:.73rem; }
   input[type=date] { font-size:.92rem; }
 }
+
+.oddity-pick { border-top:1px solid var(--line); margin:1rem 0 0; padding-top:.85rem; font:1rem/1.45 var(--news); }
+.oddity-pick a { color:var(--blue); font-weight:bold; }

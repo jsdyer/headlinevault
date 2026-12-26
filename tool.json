@@ -1,7 +1,7 @@
 {
   "id": "headlinevault",
   "title": "Headline Vault",
-  "description": "Browse historic newspapers, search U.S. news and compare how often places and topics appear together in global reporting.",
+  "description": "Search historic newspapers, explore Old News Oddities, compare U.S. news coverage and follow places and topics in world news.",
   "category": "media",
   "tags": [
     "newspapers",
@@ -14,7 +14,12 @@
     "Media Cloud",
     "news coverage",
     "GDELT",
-    "world news"
+    "world news",
+    "Old News Oddities",
+    "oldnews-oddities",
+    "curiosities",
+    "sea serpents",
+    "mystery airships"
   ],
   "icon": "folder-search",
   "url": "/headlinevault/",

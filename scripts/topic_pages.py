@@ -11,7 +11,9 @@ def library_page(url):
 
 
 def topic_page(tool, folder, slug, title, intro, topic, records, source_date, source_total, source_query, start, end):
-    site = f"https://coolcode.ca/{tool['id']}/"
+    site = f"https://coolcode.ca{tool['url']}"
+    icon = '<link rel="icon" type="image/svg+xml" href="../../press.svg">' if folder == 'topics' else ''
+    logo = '<img src="../../press.svg" width="36" height="36" alt=""> ' if folder == 'topics' else ''
     canonical = f"{site}{folder}/{slug}/"
     citations = []
     for record in records:
@@ -24,9 +26,9 @@ def topic_page(tool, folder, slug, title, intro, topic, records, source_date, so
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} · CoolCode</title><meta name="description" content="{escape(intro,quote=True)}">
-<link rel="canonical" href="{canonical}"><link rel="stylesheet" href="../../topics.css">
+<link rel="canonical" href="{canonical}">{icon}<link rel="stylesheet" href="../../topics.css">
 <script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script></head>
-<body data-tool="{tool['id']}"><main><nav><a href="../../">{escape(tool['title'])}</a> · <a href="https://coolcode.ca/">CoolCode</a></nav>
+<body data-tool="{tool['id']}"><main><nav><a href="../../">{logo}{escape(tool['title'])}</a> · <a href="https://coolcode.ca/">CoolCode</a></nav>
 <h1>{escape(title)}</h1><p>{escape(intro)}</p><a class="action" href="../../?capture={topic}#search">Open this search and change filters</a>
 <h2>Newspaper pages</h2><p>Search phrase <strong>{escape(source_query)}</strong> · {escape(start)} to {escape(end)}.
 The Library reported {int(source_total):,} matches on {escape(source_date[:10])}. This capture includes {len(citations)} linked pages.</p>
@@ -34,10 +36,14 @@ The Library reported {int(source_total):,} matches on {escape(source_date[:10])}
 
 
 def write_examples(stage, tool):
-    if tool['id'] != APP_ID:
+    if tool['id'] == 'oldnews-oddities':
+        examples = oddity_examples(stage)
+    elif tool['id'] == APP_ID:
+        examples = saved_examples(stage)
+    else:
         return ''
     links = []
-    for folder, slug, topic, title, intro, records, stamp, total, query, start, end in saved_examples(stage):
+    for folder, slug, topic, title, intro, records, stamp, total, query, start, end in examples:
         dest = stage / folder / slug
         dest.mkdir(parents=True, exist_ok=True)
         html = topic_page(tool, folder, slug, title, intro, topic, records, stamp, total, query, start, end)
@@ -74,3 +80,27 @@ def saved_examples(stage):
             continue
         yield ('search', slug, key, title, intro, capture['records'], capture['capturedAt'],
                capture['total'], query['query'], query['start'], query['end'])
+
+
+ODDITY_EXAMPLES = {
+    'airships': ('mystery-airship-reports', 'Mystery Airship Reports in Historic Newspapers',
+                 'Read dated newspaper accounts found for “mysterious airship” and open the original American newspaper scans.'),
+    'machines': ('perpetual-motion-machines', 'Perpetual Motion Machines in Historic Newspapers',
+                 'Find historic American newspaper coverage of perpetual motion claims and inspect the original pages for advertisements, reports and commentary.'),
+    'sea': ('sea-serpent-sightings', 'Sea Serpent Reports in Historic Newspapers',
+            'Explore original American newspaper pages mentioning sea serpents, including the dates and publication places for each match.'),
+}
+
+
+ODDITY_PHRASES = {'airships': 'mysterious airship', 'machines': 'perpetual motion', 'sea': 'sea serpent'}
+
+
+def oddity_examples(stage):
+    bundle = json.loads((stage / 'data/shelf.json').read_text())
+    topics = {topic['id']: topic for topic in bundle['topics']}
+    for key, (slug, title, intro) in ODDITY_EXAMPLES.items():
+        topic = topics.get(key)
+        if not topic or not topic.get('records') or topic.get('query') != ODDITY_PHRASES[key]:
+            continue
+        yield ('topics', slug, key, title, intro, topic['records'], topic.get('sourceCheckedAt', bundle['capturedAt']),
+               topic['total'], topic['query'], str(topic['fromYear']), str(topic['toYear']))

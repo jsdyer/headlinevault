@@ -3,6 +3,7 @@
 [Open Headline Vault](https://coolcode.ca/headlinevault/) — search historic newspaper pages, inspect original scans and export a research trail.
 
 <!-- coolcode:guide -->
+In Old News Oddities, open the sea serpent reports and choose Surprise me. Compare the wording with the original scan, save a clipping and try the same phrase across a different decade.
 Search any topic with dates, publication place or a newspaper LCCN; pin useful pages and save a JSON receipt or CSV. Saved starting searches load instantly; live searches query the Library of Congress. If a browser cannot read its response, open the exact source JSON and import it locally with its search URL. OCR matches and newspaper claims need checking against the original page.
 Use This day 100 years ago to browse the same calendar date a century earlier; select a reference date, newspaper or town, then search OCR words if needed. A blank query is allowed with a date or publication filter. Copy page citations with their original Library of Congress links, or copy a search link that restores filters without searching automatically. The retained collection is shared through data/newspapers.json for other CoolCode newspaper tools. Coverage remains digitized U.S. newspapers, including cross-border reporting; it is not a Canadian newspaper collection.
  Coverage counts digitized issues for the three named titles. A missing day can reflect publication schedules or gaps in the digitized collection. UBC hosts the scans and full-text search, and each issue carries its own rights statement. To see how many issues survive from a decade, select the town and search the decade label such as 1910s.
@@ -11,6 +12,16 @@ Search Australian newspapers with Trove from the optional panel beside the main 
 In Modern news coverage, compare two topics in the same samples of U.S. national headlines. Choose all or any words per topic and check how many headlines matched both. Open Full collection to check your own topic over any available 12 weeks. Keep the result in this tab and compare a second topic across the same weeks. Check full collection sends your words and period through CoolCode to Media Cloud once. It does not start tracking a topic. Sample comparisons stay on your device. The sample and the two saved examples refresh weekly, keeping the latest twelve complete weeks.
 In World news, try Election for Canada and the United Kingdom. Each bar shows the fraction of articles mentioning that place that also carry the tag. Change either place or search the week’s GDELT tags. Check how often both places appear together and which days account for their coverage. The locations come from article text and may differ from the publisher’s country.
 <!-- /coolcode:guide -->
+
+## Old News Oddities
+
+[Open the newspaper shelves](https://coolcode.ca/headlinevault/oldnews-oddities/) or jump to [reports of mysterious airships](https://coolcode.ca/headlinevault/oldnews-oddities/topics/mystery-airship-reports/). The four opening topics and the extra Halifax search retain their own dates, original scans and clippings exports. An article documents what a paper printed. A sighting still needs corroboration.
+
+[The Oddities guide](merged/oldnews-oddities/README.md) describes editing the shelves. Their source lives under `merged/oldnews-oddities/`. Both modes use the same search client, Halifax evidence, fallback code, Library request safeguards and topic page builder. The combined build preserves the `oldnews-oddities` reporting ID, existing query parameters and section anchors. Clippings and pins stay in the open page. Export your list before switching views.
+
+[Refresh Old News Oddities](.github/workflows/refresh-oddities.yml) checks all shelves on Wednesday at 09:27 UTC. Run it manually to collect just those searches. Changes to the configuration or watchlist trigger a check of the saved edition. The workflow validates every shelf, commits only the checked data and requests a combined build. The [schedule guard](.github/workflows/schedule-guard.yml) covers both refresh workflows and Pages.
+
+Only [Check and publish](.github/workflows/pages.yml) deploys the site. Choose `offline` for a manual publication from retained data. This takes precedence over `refresh_data`. Every main publication starts from current main, builds both modes in one artifact and checks that the revision is still current before deployment. Published shelf dates are available in [the source receipt](https://coolcode.ca/headlinevault/oldnews-oddities/data/shelf.json).
 
 ## World news
 
@@ -77,12 +88,13 @@ Changing config and pushing to `main` publishes the new starting-search choices.
 python3 scripts/collect.py --collection halifax
 # Or refresh every configured collection:
 python3 scripts/collect.py
-node --test tests/*.test.mjs
+node --test tests/*.test.mjs merged/oldnews-oddities/tests/*.test.mjs
 python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s merged/oldnews-oddities/tests -v
 python3 scripts/build.py
 ```
 
-Commit `web/config.json` and the generated `web/data/captures.json`, then push. Alternatively use **Actions → Headline Vault · Check and publish → Run workflow**, enable **Refresh saved searches and recheck Media Cloud counts**, and run it on `main`. Collection writes only after all selected requests succeed; a failed refresh does not overwrite the last usable file. The default build is offline. Collection is owner-triggered, not a daily archive scrape. Reload an open browser tab to see a newly published configuration/capture.
+Commit `web/config.json` and the generated `web/data/captures.json`, then push. Alternatively use **Actions → Headline Vault · Check and publish → Run workflow**, enable **Refresh saved searches, Media Cloud counts and the GDELT sample**, and run it on `main`. Collection writes only after all selected requests succeed; a failed refresh does not overwrite the last usable file. The default build is offline. Collection is owner-triggered, not a daily archive scrape. Reload an open browser tab to see a newly published configuration/capture.
 
 ## Source, rights and privacy
 
@@ -108,9 +120,9 @@ Every offline build derives `data/newspapers.json` (`coolcode.newspaper-collecti
 
 If the Library has issued an access-exemption User-Agent, add an **Actions repository secret** named `LOC_USER_AGENT` under **Settings → Secrets and variables → Actions → New repository secret**. The value is the exact one-line value supplied by the Library: email, one space, then the supplied token. Do not include `LOC_USER_AGENT=`, `User-Agent:`, quotes, a JSON object or a newline. Never put the value in `web/`, `config.json`, a commit, an Actions variable or a browser request.
 
-The workflow passes this secret only to `scripts/collect.py`. `scripts/loc_http.py` sends it only to HTTPS `loc.gov` or `www.loc.gov` on the normal HTTPS port. All redirects are rejected before any private header is forwarded. Network errors use sanitized messages; raw response bodies and headers are not logged. A response echoing the header or token is discarded before it could become a published capture. Without this optional secret, the collector uses its ordinary public User-Agent; it may still encounter the provider's verification challenge.
+The newspaper workflows pass this secret only to the archive and Oddities collector steps. `scripts/loc_http.py` sends it only to HTTPS `loc.gov` or `www.loc.gov` on the normal HTTPS port. All redirects are rejected before any private header is forwarded. Network errors use sanitized messages; raw response bodies and headers are not logged. A response echoing the header or token is discarded before it could become a published capture. Without this optional secret, the collector uses its ordinary public User-Agent; it may still encounter the provider's verification challenge.
 
-After adding the secret, manually run the existing Pages workflow with **Refresh saved searches and recheck Media Cloud counts** (Headline Vault) or **Refresh all configured discovery shelves** (Old News Oddities) enabled. A normal code push remains an offline/config-change build and does not prove private-header collection succeeded. The existing request intervals and atomic last-good-capture behavior remain in force. For interactive searches, add the same one-line value as an encrypted Cloudflare Worker secret named `LOC_USER_AGENT` on `coolcode-visitor-api`. Deploy the Worker with its `/api/newspapers/search` route. The app sends search parameters to CoolCode. The Worker attaches the issued header to the fixed Chronicling America HTTPS endpoint, rejects redirects, and shares cached results for an hour. Original-source links and downloaded citations continue to point to the Library.
+After adding the secret, manually run the existing Pages workflow with **Refresh saved searches, Media Cloud counts and the GDELT sample** enabled for the archive or run **Refresh Old News Oddities** for the discovery shelves. A normal code push remains an offline/config-change build and does not prove private-header collection succeeded. The existing request intervals and atomic last-good-capture behavior remain in force. For interactive searches, add the same one-line value as an encrypted Cloudflare Worker secret named `LOC_USER_AGENT` on `coolcode-visitor-api`. Deploy the Worker with its `/api/newspapers/search` route. The app sends search parameters to CoolCode. The Worker attaches the issued header to the fixed Chronicling America HTTPS endpoint, rejects redirects, and shares cached results for an hour. Original-source links and downloaded citations continue to point to the Library.
 
 ## Searchable examples
 
@@ -163,6 +175,6 @@ Keep the fixed collection, window and validation in `web/coverage/full.mjs` alig
 
 The Pages workflow runs on Thursday at 07:39 UTC. Each new Monday–Sunday interval becomes eligible after three full days of indexing. The collector compares all twelve week starts, topics and collection ID with the expected set. A delayed run can therefore catch up even if the previous check was less than seven days ago. Completed random samples stay fixed until they age out. New and missing weeks are fetched separately. The schedule guard includes this workflow.
 
-The main build uses the `MEDIA_CLOUD_API_KEY` GitHub Actions secret. Edit `web/coverage/settings.json` to configure the collection and topics. Use `python3 scripts/source_views.py` or dispatch the Pages workflow on main to collect missing weeks and update due story counts. For a fresh count of the same period use `REFRESH_DATA=true python3 scripts/source_views.py`. The workflow option **Refresh saved searches and recheck Media Cloud counts** also refreshes the historical Library of Congress searches. Leave it unchecked to avoid those separate requests.
+The main build uses the `MEDIA_CLOUD_API_KEY` GitHub Actions secret. Edit `web/coverage/settings.json` to configure the collection and topics. Use `python3 scripts/source_views.py` or dispatch the Pages workflow on main to collect missing weeks and update due story counts. For a fresh count of the same period use `REFRESH_DATA=true python3 scripts/source_views.py`. The workflow option **Refresh saved searches, Media Cloud counts and the GDELT sample** also refreshes the historical Library of Congress searches. Leave it unchecked to avoid those separate requests.
 
 [Coverage freshness](https://coolcode.ca/headlinevault/coverage/captures/freshness.json) records `checked` in UTC only when the samples and all story tables cover the same twelve expected weeks. The `through` date is the final Sunday and `stories_checked` is the source check time for the story counts. A partial refresh or unchanged rebuild keeps the last successful timestamp. Public captures live in `web/coverage/captures/`. The collector handles the samples and saved examples. Visitor requests use the separate Worker.

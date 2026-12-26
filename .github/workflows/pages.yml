@@ -8,15 +8,23 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      offline:
+        description: Publish the retained editions without contacting source providers
+        type: boolean
+        default: false
       refresh_data:
         description: Refresh saved searches, Media Cloud counts and the GDELT sample
         type: boolean
         default: false
 permissions:
   contents: read
+# All publications, including data-only refreshes, run the same combined builder.
+concurrency:
+  group: headlinevault-publish-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   capture-views:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.offline
     runs-on: ubuntu-latest
     timeout-minutes: 18
     concurrency:
@@ -35,11 +43,11 @@ jobs:
           python-version: '3.12'
       - name: Collect public source tables
         env:
-          REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data }}
+          REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.offline }}
           MEDIA_CLOUD_API_KEY: ${{ secrets.MEDIA_CLOUD_API_KEY }}
         run: python scripts/source_views.py
       - name: Collect a complete GDELT sample
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.offline)
         run: python scripts/world_news.py
       - name: Save verified tables
         id: save
@@ -68,11 +76,12 @@ jobs:
     timeout-minutes: 20
     outputs:
       publish: ${{ steps.identity.outputs.publish }}
+      revision: ${{ steps.built.outputs.revision }}
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.capture-views.outputs.revision || github.sha }}
-          persist-credentials: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data }}
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}
+          persist-credentials: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.offline }}
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -80,14 +89,16 @@ jobs:
         with:
           node-version: '24'
       - name: Refresh configured saved searches
-        if: github.event_name == 'workflow_dispatch' && inputs.refresh_data
+        if: github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.offline
         env:
           LOC_USER_AGENT: ${{ secrets.LOC_USER_AGENT }}
         run: python3 scripts/collect.py
       - name: Test the application
-        run: node --test tests/*.test.mjs
+        run: node --test tests/*.test.mjs merged/oldnews-oddities/tests/*.test.mjs
       - name: Test the builder
-        run: python3 -m unittest discover -s tests -v
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 -m unittest discover -s merged/oldnews-oddities/tests -v
       - name: Build the static application
         run: python3 scripts/build.py
       - name: Check whether the tool has been initialized
@@ -107,9 +118,11 @@ jobs:
           python3 -m pip install -r tests/browser-requirements.txt
           python3 -m playwright install --with-deps chromium
       - name: Check application in a browser
-        run: python3 tests/browser_smoke.py
+        run: |
+          python3 tests/browser_smoke.py
+          python3 merged/oldnews-oddities/tests/browser_smoke.py
       - name: Commit validated saved searches
-        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.refresh_data
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.offline
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -118,6 +131,9 @@ jobs:
             git commit -m 'Refresh validated newspaper starting searches'
             git push origin HEAD:main
           fi
+      - name: Record the exact revision being published
+        id: built
+        run: echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Save browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -140,21 +156,38 @@ jobs:
   deploy:
     if: always() && needs.build.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.outputs.publish == 'true'
     needs: build
+    outputs:
+      deployed: ${{ steps.current.outputs.ready }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
       group: github-pages
       cancel-in-progress: false
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
+      - name: Skip a superseded edition
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILT: ${{ needs.build.outputs.revision }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$latest" = "$BUILT" ]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "A newer revision will publish the combined site."
+          fi
       - uses: actions/deploy-pages@v5
+        if: steps.current.outputs.ready == 'true'
         id: publish
   published-search:
+    if: always() && needs.deploy.result == 'success' && needs.deploy.outputs.deployed == 'true'
     needs: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 8

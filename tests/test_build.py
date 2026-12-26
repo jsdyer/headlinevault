@@ -14,6 +14,9 @@ class BuildTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         shutil.copytree(ROOT / "web", self.root / "web")
+        shutil.copytree(ROOT / "merged", self.root / "merged", ignore=shutil.ignore_patterns("__pycache__"))
+        (self.root / "scripts").mkdir()
+        shutil.copyfile(ROOT / "scripts/loc_http.py", self.root / "scripts/loc_http.py")
         shutil.copyfile(ROOT / "tool.json", self.root / "tool.json")
         shutil.copyfile(ROOT / "README.md", self.root / "README.md")
 
@@ -33,6 +36,36 @@ class BuildTests(unittest.TestCase):
         self.assertIn('href="./style.css"', page)
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
+
+    def test_merged_shelves_keep_links_and_separate_metrics(self):
+        build(self.root)
+        dist = self.root / "dist"
+        nested = dist / "oldnews-oddities"
+        for page in (dist / "index.html", dist / "world/index.html", dist / "coverage/index.html"):
+            self.assertIn("oldnews-oddities/", page.read_text())
+        for name in ("saved-search.mjs", "verified-pages.mjs", "newspaper-search.mjs"):
+            self.assertEqual((dist / name).read_bytes(), (nested / name).read_bytes())
+        self.assertEqual((dist / "data/captures.json").read_bytes(), (ROOT / "web/data/captures.json").read_bytes())
+        self.assertEqual((nested / "data/shelf.json").read_bytes(),
+                         (ROOT / "merged/oldnews-oddities/web/data/shelf.json").read_bytes())
+        for path in ("", "topics/sea-serpent-sightings/", "topics/mystery-airship-reports/",
+                     "topics/perpetual-motion-machines/"):
+            html = (nested / path / "index.html").read_text()
+            self.assertEqual(html.count("/assets/tool-metrics.js"), 1)
+            self.assertIn('data-tool="oldnews-oddities"', html)
+            self.assertIn(f'rel="canonical" href="https://coolcode.ca/headlinevault/oldnews-oddities/{path}"', html)
+            self.assertNotIn("{{", html)
+        self.assertIn("report/?tool=oldnews-oddities", (nested / "index.html").read_text())
+        self.assertFalse((nested / "scripts").exists())
+
+    def test_broken_shelf_cannot_replace_either_edition(self):
+        build(self.root)
+        archives = [self.root / "dist" / name for name in ("oldnews-oddities/data/shelf.json", "data/captures.json")]
+        before = [file.read_bytes() for file in archives]
+        (self.root / "merged/oldnews-oddities/web/data/shelf.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "shelf"):
+            build(self.root)
+        self.assertEqual(before, [file.read_bytes() for file in archives])
 
     def test_reporting_is_scoped_to_initialized_coolcode_tools(self):
         for owner, slug, enabled in [

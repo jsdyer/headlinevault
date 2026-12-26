@@ -1,0 +1,23 @@
+{
+  "id": "oldnews-oddities",
+  "title": "Old News Oddities",
+  "description": "Follow curious historical newspaper reports, search your own phrases and save a trail of original pages.",
+  "category": "media",
+  "tags": [
+    "newspapers",
+    "archives",
+    "history",
+    "OCR",
+    "curiosities"
+  ],
+  "icon": "scroll-text",
+  "url": "/headlinevault/oldnews-oddities/",
+  "source": "https://github.com/jsdyer/headlinevault/tree/main/merged/oldnews-oddities",
+  "hosting": "project",
+  "access": "browser",
+  "data_info": {
+    "mode": "mixed",
+    "detail": "Curated shelves, reusable Headline Vault captures and live full-text searches from Library of Congress Chronicling America.",
+    "cadence": "Weekly"
+  }
+}

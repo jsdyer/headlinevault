@@ -32,7 +32,7 @@ async def verify():
                 blocked.set()
                 await release.wait()
                 await route.fulfill(status=503, json={"error": {"code": "source_unavailable"}})
-            elif url.hostname == "coolcode.ca" and url.path.startswith(("/headlinevault/", "/oldnews-oddities/")):
+            elif url.hostname == "coolcode.ca" and url.path.startswith("/headlinevault/"):
                 await route.continue_()
             else:
                 await route.abort()
@@ -56,7 +56,9 @@ async def verify():
                 await page.locator("#query").fill("halifax")
                 await page.locator("#search-button").click()
             else:
-                await page.goto(BASE + "/oldnews-oddities/")
+                await page.goto(BASE + "/headlinevault/oldnews-oddities/")
+                assert await page.locator('body').get_attribute("data-tool") == name
+                assert await page.locator('link[rel="canonical"]').get_attribute("href") == page.url
                 await page.wait_for_function("document.querySelector('#topics').children.length > 0")
                 await page.locator("#query").fill("halifax")
                 await page.locator("#operator").select_option("PHRASE")

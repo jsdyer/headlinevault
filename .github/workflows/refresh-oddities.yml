@@ -1,0 +1,81 @@
+name: Refresh Old News Oddities
+on:
+  schedule:
+    - cron: '27 9 * * 3'
+  push:
+    branches: [main]
+    paths:
+      - 'merged/oldnews-oddities/web/config.json'
+      - 'merged/oldnews-oddities/scripts/retained-watchlist.json'
+  workflow_dispatch:
+    inputs:
+      refresh_data:
+        description: Refresh all configured discovery shelves
+        type: boolean
+        default: true
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: headlinevault-oddities
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Decide whether the newspaper shelves need collection
+        id: plan
+        env:
+          FORCE_REFRESH: ${{ github.event_name == 'schedule' || inputs.refresh_data }}
+        run: |
+          if [ "$FORCE_REFRESH" = "true" ]; then
+            echo 'collect=true' >> "$GITHUB_OUTPUT"
+          else
+            decision=$(python3 merged/oldnews-oddities/scripts/collect.py --needs-refresh)
+            echo "collect=$decision" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Collect and verify newspaper shelf sources
+        if: steps.plan.outputs.collect == 'true'
+        env:
+          LOC_USER_AGENT: ${{ secrets.LOC_USER_AGENT }}
+        run: python3 merged/oldnews-oddities/scripts/collect.py
+      - uses: actions/setup-node@v6
+        if: steps.plan.outputs.collect == 'true'
+        with:
+          node-version: '24'
+      - name: Validate the shelf and combined build
+        if: steps.plan.outputs.collect == 'true'
+        run: |
+          node --test tests/*.test.mjs merged/oldnews-oddities/tests/*.test.mjs
+          python3 -m unittest discover -s merged/oldnews-oddities/tests -v
+          python3 scripts/build.py
+          python3 -m pip install -r tests/browser-requirements.txt
+          python3 -m playwright install --with-deps chromium
+          python3 merged/oldnews-oddities/tests/browser_smoke.py
+      - name: Retain the verified shelf and request a combined publication
+        if: steps.plan.outputs.collect == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- merged/oldnews-oddities/web/data/shelf.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh validated newspaper discovery shelves'
+            if ! git push origin HEAD:main; then
+              git fetch --quiet origin main
+              if [ "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD^)" ]; then exit 1; fi
+              # Collect against the new config instead of overwriting another edition.
+              gh workflow run refresh-oddities.yml --ref main -f refresh_data=true
+              exit 0
+            fi
+          fi
+          gh workflow run pages.yml --ref main -f offline=true
