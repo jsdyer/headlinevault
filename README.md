@@ -3,6 +3,8 @@
 [Open Headline Vault](https://coolcode.ca/headlinevault/) — search historic newspaper pages, inspect original scans and export a research trail.
 
 <!-- coolcode:guide -->
+Try Guess the year to see when hockey overtook lacrosse in English books. Word Timeline uses a fictional front page and Google Books frequencies. Return to the newspaper archive to check what papers printed at the time.
+
 In Old News Oddities, open the sea serpent reports and choose Surprise me. Compare the wording with the original scan, save a clipping and try the same phrase across a different decade.
 Search any topic with dates, publication place or a newspaper LCCN; pin useful pages and save a JSON receipt or CSV. Saved starting searches load instantly; live searches query the Library of Congress. If a browser cannot read its response, open the exact source JSON and import it locally with its search URL. OCR matches and newspaper claims need checking against the original page.
 Use This day 100 years ago to browse the same calendar date a century earlier; select a reference date, newspaper or town, then search OCR words if needed. A blank query is allowed with a date or publication filter. Copy page citations with their original Library of Congress links, or copy a search link that restores filters without searching automatically. The retained collection is shared through data/newspapers.json for other CoolCode newspaper tools. Coverage remains digitized U.S. newspapers, including cross-border reporting; it is not a Canadian newspaper collection.
@@ -178,3 +180,14 @@ The Pages workflow runs on Thursday at 07:39 UTC. Each new Monday–Sunday inter
 The main build uses the `MEDIA_CLOUD_API_KEY` GitHub Actions secret. Edit `web/coverage/settings.json` to configure the collection and topics. Use `python3 scripts/source_views.py` or dispatch the Pages workflow on main to collect missing weeks and update due story counts. For a fresh count of the same period use `REFRESH_DATA=true python3 scripts/source_views.py`. The workflow option **Refresh saved searches, Media Cloud counts and the GDELT sample** also refreshes the historical Library of Congress searches. Leave it unchecked to avoid those separate requests.
 
 [Coverage freshness](https://coolcode.ca/headlinevault/coverage/captures/freshness.json) records `checked` in UTC only when the samples and all story tables cover the same twelve expected weeks. The `through` date is the final Sunday and `stories_checked` is the source check time for the story counts. A partial refresh or unchanged rebuild keeps the last successful timestamp. Public captures live in `web/coverage/captures/`. The collector handles the samples and saved examples. Visitor requests use the separate Worker.
+
+## Word Timeline section
+
+[Open Word Timeline](https://coolcode.ca/headlinevault/wordtimeline/) · [Source, inputs and refresh instructions](merged/wordtimeline/README.md) · [Original revision](https://github.com/jsdyer/wordtimeline/tree/d90992ca8445249e218f86d7b14d9e80deecc248)
+
+Maintain this section in `merged/wordtimeline/`. The host build runs its offline build before publishing both tools together. Existing URLs under `/wordtimeline/` redirect to the same relative paths in the section. Keep its original counter ID, saved settings and data filenames so Headline Vault can report the two sections separately and together. The archived repository holds earlier commits. This section has no scheduled collector.
+
+```sh
+(cd merged/wordtimeline && node --test tests/*.test.mjs && python3 -m unittest discover -s tests && python3 scripts/build.py && python3 tests/browser_smoke.py)
+python3 scripts/build.py
+```

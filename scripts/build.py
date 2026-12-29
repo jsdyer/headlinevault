@@ -120,6 +120,9 @@ def build(root=ROOT):
         render_index(stage, tool)
         if tool["id"] == "headlinevault":
             build_oddities(root, stage)
+            section = root / "merged/wordtimeline"
+            subprocess.run([sys.executable, "scripts/build.py"], cwd=section, check=True)
+            shutil.copytree(section / "dist", stage / "wordtimeline", ignore=shutil.ignore_patterns(".nojekyll"))
         (stage / ".nojekyll").touch()
         if output.exists():
             shutil.rmtree(output)

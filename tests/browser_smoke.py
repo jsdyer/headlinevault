@@ -33,6 +33,15 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.route("https://coolcode-visitor-api.jeffdyer.workers.dev/**",lambda route:route.abort())
                 page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
+                page.locator("#word-game").press("Enter")
+                page.wait_for_selector("#years-box button")
+                assert page.url.endswith("/wordtimeline/#issue=sport&view=play")
+                assert page.locator("body").get_attribute("data-tool-id") == "wordtimeline"
+                assert page.locator("#parent-tool").get_attribute("href") == "/headlinevault/"
+                assert "lacrosse" in page.inner_text("#headlines")
+                page.get_by_role("button", name="1895", exact=True).press("Enter")
+                assert "Exactly right" in page.inner_text("#ask")
+                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
                 page.route("**/api/headlinevault/trove",lambda r:r.fulfill(headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"Content-Type"},json={"rows":[{"title":"Source match","url":"https://trove.nla.gov.au/record","info":"Source date"}]}))
                 page.click("#other-collection summary")
                 page.locator("#other-collection [data-example]").first.click()

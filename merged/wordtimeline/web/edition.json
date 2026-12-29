@@ -1,0 +1,301 @@
+{
+  "start": 1700,
+  "end": 2022,
+  "languages": {
+    "en": "English",
+    "fr": "French",
+    "en-US": "American English",
+    "en-GB": "British English",
+    "es": "Spanish",
+    "de": "German",
+    "it": "Italian"
+  },
+  "groups": [
+    [
+      "en",
+      "Cities",
+      "Montreal",
+      "Toronto",
+      "Vancouver",
+      "Halifax",
+      "Winnipeg",
+      "Calgary",
+      "Ottawa",
+      "Edmonton",
+      "Quebec",
+      "Victoria"
+    ],
+    [
+      "en",
+      "Ice & field",
+      "hockey",
+      "lacrosse",
+      "curling",
+      "skating",
+      "football",
+      "baseball",
+      "basketball",
+      "cricket",
+      "soccer",
+      "tennis"
+    ],
+    [
+      "en",
+      "On the move",
+      "railway",
+      "railroad",
+      "train",
+      "bicycle",
+      "automobile",
+      "car",
+      "horse",
+      "electricity",
+      "airplane",
+      "aeroplane"
+    ],
+    [
+      "en",
+      "A call away",
+      "telephone",
+      "telegraph",
+      "radio",
+      "television",
+      "newspaper",
+      "typewriter",
+      "computer",
+      "Internet",
+      "internet",
+      "email"
+    ],
+    [
+      "en",
+      "Spelling",
+      "colour",
+      "color",
+      "centre",
+      "center",
+      "theatre",
+      "theater",
+      "labour",
+      "labor",
+      "neighbour",
+      "neighbor"
+    ],
+    [
+      "en",
+      "Food & drink",
+      "tea",
+      "coffee",
+      "sugar",
+      "wheat",
+      "corn",
+      "bread",
+      "butter",
+      "milk",
+      "potato",
+      "chocolate"
+    ],
+    [
+      "en",
+      "Two words",
+      "ice hockey",
+      "ice cream",
+      "maple syrup",
+      "maple sugar",
+      "maple leaf",
+      "public health",
+      "public school",
+      "steam engine",
+      "electric light",
+      "climate change"
+    ],
+    [
+      "en",
+      "Atlantic & Pacific",
+      "Nova Scotia",
+      "British Columbia",
+      "New Brunswick",
+      "Prince Edward Island",
+      "North America",
+      "Great Britain",
+      "United States",
+      "Lower Canada",
+      "Upper Canada",
+      "New France"
+    ],
+    [
+      "en",
+      "Canadian places",
+      "Canada",
+      "Canadian",
+      "Manitoba",
+      "Alberta",
+      "Ontario",
+      "Saskatchewan",
+      "Yukon",
+      "Nunavut",
+      "Newfoundland",
+      "Labrador"
+    ],
+    [
+      "en",
+      "In print",
+      "book",
+      "letter",
+      "science",
+      "history",
+      "poetry",
+      "music",
+      "paper",
+      "magazine",
+      "education",
+      "school"
+    ],
+    [
+      "fr",
+      "Villes",
+      "Montréal",
+      "Québec",
+      "Toronto",
+      "Ottawa",
+      "Paris",
+      "Vancouver",
+      "Canada",
+      "France",
+      "Angleterre",
+      "Europe"
+    ],
+    [
+      "fr",
+      "Voyages",
+      "train",
+      "automobile",
+      "chemin de fer",
+      "vélo",
+      "bicyclette",
+      "avion",
+      "voiture",
+      "téléphone",
+      "ordinateur",
+      "internet"
+    ]
+  ],
+  "issues": [
+    [
+      "double",
+      "Cities & calls",
+      "en",
+      [
+        1888,
+        1901,
+        1927
+      ],
+      [
+        "Toronto",
+        "Montreal"
+      ],
+      [
+        "telephone",
+        "telegraph"
+      ]
+    ],
+    [
+      "coffee",
+      "Coffee break",
+      "en",
+      [
+        1908,
+        1922,
+        1939
+      ],
+      [
+        "coffee",
+        "tea"
+      ]
+    ],
+    [
+      "radio",
+      "On the air",
+      "en",
+      [
+        1966,
+        1983,
+        1995
+      ],
+      [
+        "computer",
+        "radio"
+      ]
+    ],
+    [
+      "sport",
+      "Sports page",
+      "en",
+      [
+        1876,
+        1895,
+        1934
+      ],
+      [
+        "hockey",
+        "lacrosse"
+      ]
+    ],
+    [
+      "maple",
+      "Sugar season",
+      "en",
+      [
+        1946,
+        1972,
+        1990
+      ],
+      [
+        "maple syrup",
+        "maple sugar"
+      ]
+    ],
+    [
+      "train",
+      "On the move",
+      "en",
+      [
+        1909,
+        1950,
+        2018
+      ],
+      [
+        "train",
+        "horse"
+      ]
+    ],
+    [
+      "bike",
+      "En français",
+      "fr",
+      [
+        1957,
+        1987,
+        2008
+      ],
+      [
+        "vélo",
+        "bicyclette"
+      ]
+    ],
+    [
+      "spelling",
+      "Spelling bee",
+      "en",
+      [
+        1885,
+        1912,
+        1953
+      ],
+      [
+        "color",
+        "colour"
+      ]
+    ]
+  ]
+}

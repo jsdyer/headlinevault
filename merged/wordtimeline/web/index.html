@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en-CA" data-theme="ink">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="{{DESCRIPTION}}">
+  <title>Compare word and phrase frequency in books across centuries · CoolCode</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./gazette.css">
+  <script type="module" src="./app.mjs"></script>
+  {{VISIT_COUNTER}}
+</head>
+<body data-tool-id="{{TOOL_ID}}">
+<a class="skip" href="#main">Skip to content</a>
+<header><a id="parent-tool" href="/headlinevault/">← Headline Vault</a><a href="#sources">Sources &amp; method</a></header>
+<main id="main">
+  <div class="intro">
+    <div class="mark" aria-hidden="true">Aa</div>
+    <div><h1>{{TITLE}}</h1><p>{{DESCRIPTION}}</p>{{COMMITMENTS}}</div>
+  </div>
+  <div class="paths" hidden>
+    <button id="to-game">Guess the year</button>
+    <button id="to-search">Compare any words ↓</button>
+  </div>
+  <section id="gazette" aria-labelledby="ask" hidden>
+    <div class="paper">
+      <div class="dateline"><span id="number"></span><strong id="stamp"></strong><span id="language"></span></div>
+      <div class="mast">The Word Gazette</div>
+      <svg viewBox="0 0 420 136" aria-hidden="true" id="woodcut"><use id="engraving"></use></svg>
+      <div id="headlines"></div>
+      <div class="caption" id="caption"></div>
+    </div>
+    <div class="press">
+      <div class="issue-bar"><label for="issues">Story</label><select id="issues"></select><span id="record"></span></div>
+      <p id="invalid" hidden>That issue is unavailable. Try the first story.</p>
+      <h2 id="ask" tabindex="-1"></h2>
+      <div id="question">
+        <p id="explain"></p>
+        <div id="years-box"></div>
+      </div>
+      <div id="answers" hidden>
+        <div id="readings"></div>
+        <div id="legend"></div>
+        <div class="chart-links" id="chart-links"></div>
+      </div>
+      <div class="issue-footer">
+        <button id="next-paper">Next story →</button>
+        <button id="share-paper">Copy link</button>
+        <button id="restart">Start over</button>
+      </div>
+      <div id="copy-note" role="status"></div>
+      <input id="address" aria-label="Issue link" readonly hidden>
+    </div>
+  </section>
+  <section id="desk" aria-label="Compare terms">
+    <form id="compare">
+      <div class="terms">
+        <label><span class="a swatch"></span> First term<input maxlength="100" required id="first" name="first" list="vocab" autocomplete="off" autocapitalize="off" value="Montreal"></label>
+        <label><span class="b swatch"></span> Second term<input maxlength="100" required id="second" name="second" list="vocab" autocomplete="off" autocapitalize="off" value="Toronto"></label>
+        <button id="submit" class="primary" disabled>Compare words</button>
+      </div>
+      <datalist id="vocab"></datalist>
+      <div class="controls">
+        <label>Books in<select id="lang" name="lang"></select></label>
+        <label>From<input type="number" min="1500" max="2021" id="start" name="start" required value="1800"></label>
+        <label>To<input type="number" min="1501" max="2022" id="end" name="end" required value="2022"></label>
+        <label>Smoothing<select id="smooth" name="smooth"><option value="0">None</option><option value="1">±1 year</option><option value="3" selected>±3 years</option><option value="5">±5 years</option><option value="10">±10 years</option></select></label>
+      </div>
+      <div id="privacy">Matches use the exact spelling and case. Saved terms stay on this device.</div>
+      <div role="alert" id="error"></div>
+    </form>
+    <div id="examples" aria-label="Try a pair"></div>
+    <details id="library"><summary id="catalogue">Browse saved terms</summary><div id="shelf"></div></details>
+  </section>
+  <noscript>Enable JavaScript to compare terms or visit <a href="https://books.google.com/ngrams">Google Books Ngram Viewer</a>.</noscript>
+  <section id="result" aria-labelledby="heading" hidden>
+    <div class="meta"><span id="period"></span><a id="share">Link to comparison</a></div>
+    <h2 id="heading"></h2>
+    <div id="local">
+      <div class="tools"><span id="units"></span><button id="scale" aria-pressed="false">Align peaks</button></div>
+      <div id="plot"><div id="ticks"></div><div id="area"><svg id="graph" viewBox="0 0 1000 250" preserveAspectRatio="none" role="img" aria-labelledby="heading units"></svg></div></div>
+      <div id="years"></div>
+      <div class="scrub"><output for="scrubber" id="year"></output><input id="scrubber" aria-label="Inspect a year" type="range" min="1800" max="2022"></div>
+      <div id="values" aria-live="polite"></div>
+      <p id="discovery"></p>
+      <p id="lead" hidden></p>
+      <div class="tools"><button id="download">Download CSV</button><a id="viewer" rel="noreferrer" target="_blank">Google Books ↗</a></div>
+      <details id="annual"><summary>Annual values &amp; table</summary><p>Before smoothing, per million sequences of the same length.</p>
+        <div id="scroller" tabindex="0" role="region" aria-label="Annual values"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+      </details>
+    </div>
+    <div id="external" hidden>
+      <p id="external-note"></p>
+      <div class="tools"><a id="fallback" rel="noreferrer" target="_blank">Open in Google Books ↗</a><button id="close" hidden>Close chart</button></div>
+      <div id="frame"></div>
+    </div>
+    <p id="note"></p>
+  </section>
+  <aside id="sources">
+    <h2>What does a mention count?</h2>
+    <p>A word’s frequency is its share of all single words in books published that year. A two-word phrase is measured against all two-word sequences. The local chart shows those shares per million. Google’s own charts show percentages.</p>
+    <p>The English and French collections include books from many countries. A mention of Halifax might refer to a city, a ship or a surname. Scanning errors, changes in book selection and sparse early coverage all affect the lines. A zero can mean too few examples for Google to publish.</p>
+    <p>The Word Gazette is a game made from these figures. Its drawings and headlines are original illustrations. The year is the beginning of an unbroken lead in the annual figures through 2022. Earlier reversals are possible. The full chart also finds the first switch between two five-year runs, using the selected smoothing. Those answers can differ.</p>
+    <p>Each year carries equal weight. With ±3 years, the chart averages the selected year and up to three years on either side within the chosen dates. Align peaks scales each term to its own high of 100 for this period.</p>
+    <p>Source · <a href="https://books.google.com/ngrams" rel="noreferrer">Google Books Ngram Viewer</a> · <a href="https://books.google.com/ngrams/info" rel="noreferrer">Corpus and usage guide</a>. The July 2024 release ends in 2022. Saved examples work without contacting Google. Loading its embedded viewer or following a Google link sends your query to Google, which may use its own analytics.</p>
+    <details><summary>Saved groups and source dates</summary><ul id="credits"></ul></details>
+    <p>More ways to explore · <a href="/bookgraveyard/borrow-waves/">Borrow Waves</a> · <a href="/datadrawer/">Data Drawer</a></p>
+  </aside>
+  <!-- common-use-links -->
+</main>
+<footer><a href="https://coolcode.ca/">CoolCode.ca</a> <a href="{{SOURCE_URL}}">Source code</a> {{ISSUE_LINK}}</footer>
+</body>
+</html>

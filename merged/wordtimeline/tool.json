@@ -1,0 +1,40 @@
+{
+  "id": "wordtimeline",
+  "title": "Word Timeline",
+  "description": "Guess the missing year on a newspaper front page, then check the words in centuries of English and French books.",
+  "category": "explorers",
+  "tags": [
+    "words",
+    "language",
+    "books",
+    "English",
+    "French",
+    "Canadian spelling",
+    "Google Books",
+    "Ngram Viewer",
+    "history",
+    "phrases",
+    "vocabulary",
+    "word frequency",
+    "linguistics",
+    "hockey",
+    "lacrosse",
+    "Montréal",
+    "Toronto",
+    "newspaper game",
+    "guess the year",
+    "Montreal",
+    "telephone",
+    "telegraph",
+    "word history"
+  ],
+  "icon": "scroll-text",
+  "url": "/wordtimeline/",
+  "source": "https://github.com/jsdyer/wordtimeline",
+  "hosting": "project",
+  "access": "browser",
+  "data_info": {
+    "mode": "mixed",
+    "detail": "Google Books Ngram Viewer supplies historical frequencies for saved word pairs and optional custom comparisons."
+  }
+}

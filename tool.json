@@ -1,7 +1,7 @@
 {
   "id": "headlinevault",
   "title": "Headline Vault",
-  "description": "Search historic newspapers, explore Old News Oddities, compare U.S. news coverage and follow places and topics in world news.",
+  "description": "Search historic newspapers, browse Old News Oddities, guess the year in Word Timeline or compare US and world coverage.",
   "category": "media",
   "tags": [
     "newspapers",
@@ -19,7 +19,16 @@
     "oldnews-oddities",
     "curiosities",
     "sea serpents",
-    "mystery airships"
+    "mystery airships",
+    "Word Timeline",
+    "guess the year",
+    "Google Books",
+    "Ngram Viewer",
+    "word frequency",
+    "newspaper game",
+    "phrases",
+    "English",
+    "French"
   ],
   "icon": "folder-search",
   "url": "/headlinevault/",
@@ -28,6 +37,6 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Library of Congress, UBC and Trove supply newspaper records. Media Cloud indexes U.S. news. GDELT supplies a weekly sample of place and topic mentions."
+    "detail": "Library of Congress, UBC and Trove supply newspaper records. Word Timeline compares phrases in Google Books. Media Cloud indexes US news and GDELT supplies place and topic mentions."
   }
 }
