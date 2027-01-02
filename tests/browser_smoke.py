@@ -31,7 +31,7 @@ def main():
                 page = browser.new_page(viewport={"width": 1280, "height": 1000})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
-                page.route("https://coolcode-visitor-api.jeffdyer.workers.dev/**",lambda route:route.abort())
+                page.route("https://api.coolcode.ca/**",lambda route:route.abort())
                 page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
                 page.locator("#word-game").press("Enter")
                 page.wait_for_selector("#years-box button")
@@ -88,7 +88,7 @@ def main():
                     else:
                         route.fulfill(json={'fetched_at':'2026-11-25T12:00:00Z','data':{'results':[],'pagination':{'of':0}}})
 
-                page.route("https://coolcode-visitor-api.jeffdyer.workers.dev/api/newspapers/search**", temporary_failure)
+                page.route("https://api.coolcode.ca/api/newspapers/search**", temporary_failure)
                 page.locator('#century-search').click()
                 page.wait_for_function("document.querySelector('#status').textContent.includes('HTTP 503')")
                 page.wait_for_function("document.querySelector('#status').textContent.includes('Loaded 0')")
@@ -97,7 +97,7 @@ def main():
                 assert page.locator('#start').input_value() == '1900-02-28'
                 assert page.locator('#query').input_value() == ''
                 page.locator('#load-capture').click()
-                page.unroute('https://coolcode-visitor-api.jeffdyer.workers.dev/api/newspapers/search**')
+                page.unroute('https://api.coolcode.ca/api/newspapers/search**')
                 page.locator(".record button").first.click()
                 assert page.locator("#pin-count").inner_text() == "1"
                 page.locator("#pinned-only").check()
@@ -135,7 +135,7 @@ def main():
                     assert page.locator("#source-import").is_disabled()
                     assert page.locator("#import").is_disabled()
                     route.fulfill(status=403, content_type="text/html", body="declined")
-                page.route("https://coolcode-visitor-api.jeffdyer.workers.dev/api/newspapers/search**", declined)
+                page.route("https://api.coolcode.ca/api/newspapers/search**", declined)
                 # Respect the request spacing after the earlier century-date lookup.
                 page.wait_for_timeout(3600)
                 page.locator("#next").click()

@@ -17,7 +17,7 @@ sys.path.append(str(Path(__file__).resolve().parents[3] / 'scripts'))
 from loc_http import read_loc
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://www.loc.gov/collections/chronicling-america/'
-GATEWAY = 'https://coolcode-visitor-api.jeffdyer.workers.dev/api/newspapers/search'
+GATEWAY = 'https://api.coolcode.ca/api/newspapers/search'
 PUBLIC_AGENT = 'CoolCode public data collector (+https://coolcode.ca/)'
 
 def validate_config(c):

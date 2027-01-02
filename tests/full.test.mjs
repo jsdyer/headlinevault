@@ -42,7 +42,7 @@ test('consistent denominators and dates, no invented percentages for empty weeks
 test('fixed URL, no credentials or referrer, explicit JSON body, no retries',async()=>{
   const input={query:'two terms',mode:'phrase',end:'2026-03-29'};
   const result=await fetchStories(input,async(url,init)=>{
-    assert.equal(url,'https://coolcode-visitor-api.jeffdyer.workers.dev/api/headlinevault/counts');
+    assert.equal(url,'https://api.coolcode.ca/api/headlinevault/counts');
     assert.equal(init.method,'POST');
     assert.equal(init.credentials,'omit');
     assert.equal(init.referrerPolicy,'no-referrer');

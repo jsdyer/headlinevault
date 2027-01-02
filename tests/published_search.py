@@ -27,7 +27,7 @@ async def verify():
 
         async def restrict(route):
             url = urlsplit(route.request.url)
-            if url.hostname == "coolcode-visitor-api.jeffdyer.workers.dev" and url.path == "/api/newspapers/search":
+            if url.hostname == "api.coolcode.ca" and url.path == "/api/newspapers/search":
                 requests.append(parse_qs(url.query))
                 blocked.set()
                 await release.wait()

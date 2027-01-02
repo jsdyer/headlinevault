@@ -1,4 +1,4 @@
-const gateway = 'https://coolcode-visitor-api.jeffdyer.workers.dev/api/newspapers/search';
+const gateway = 'https://api.coolcode.ca/api/newspapers/search';
 
 function pause(ms, signal) {
   return new Promise((resolve, reject) => {

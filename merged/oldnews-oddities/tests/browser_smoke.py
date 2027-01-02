@@ -70,7 +70,7 @@ def main():
                     else:
                         route.fulfill(status=200, content_type="application/json", body=json.dumps({"fetched_at":"2026-11-25T12:00:00Z","data":mock}))
 
-                page.route("https://coolcode-visitor-api.jeffdyer.workers.dev/api/newspapers/search**", temporary_failure)
+                page.route("https://api.coolcode.ca/api/newspapers/search**", temporary_failure)
                 assert page.locator("#query").is_visible()
                 page.locator("#query").fill("mechanical man")
                 page.locator("#searchSubmit").click()
@@ -83,8 +83,8 @@ def main():
                 # A failed custom search preserves the live page and existing clippings.
                 page.locator(".save").first.click()
                 page.wait_for_timeout(4100)
-                page.unroute("https://coolcode-visitor-api.jeffdyer.workers.dev/api/newspapers/search**")
-                page.route("https://coolcode-visitor-api.jeffdyer.workers.dev/api/newspapers/search**", lambda route: route.fulfill(status=200, content_type="text/html", body="<html>verification required</html>"))
+                page.unroute("https://api.coolcode.ca/api/newspapers/search**")
+                page.route("https://api.coolcode.ca/api/newspapers/search**", lambda route: route.fulfill(status=200, content_type="text/html", body="<html>verification required</html>"))
                 page.locator("#query").fill("Halifax")
                 page.locator("#searchSubmit").click()
                 page.wait_for_function("document.getElementById('status').textContent.includes('web page instead of JSON')")

@@ -1,4 +1,4 @@
-const endpoint='https://coolcode-visitor-api.jeffdyer.workers.dev/api/headlinevault/counts';
+const endpoint='https://api.coolcode.ca/api/headlinevault/counts';
 const day=86_400_000;
 const iso=ms=>new Date(ms).toISOString().slice(0,10);
 
